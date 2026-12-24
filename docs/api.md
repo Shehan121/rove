@@ -407,7 +407,7 @@ Both plan errors carry a new `plan`, ready to approve, so the page doesn't have 
 
 ## Who may call it
 
-Browsers may call the backend from `https://shehan121.github.io`, the demo sites' addresses, and `http://localhost:4330` during development. The browser blocks other addresses, because the reply doesn’t allow them. The list is a setting, because the final addresses aren't chosen yet.
+Browsers may call the backend from `https://shehan121.github.io`, the demo sites' addresses, and `http://localhost:4330` and `4341` to `4345` during development. The browser blocks other addresses, because the reply doesn’t allow them. The list is a setting, because the final addresses aren't chosen yet.
 
 ## Left for later issues
 
