@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- data-site is this site's name in docs/api.md. data-backend is the backend's address once it is online. -->
+<html lang="en" data-site="" data-backend="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your site (fictional demo)</title>
+<meta name="description" content="A fictional travel site made to test Rove.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Ccircle cx='5' cy='5' r='5' fill='%232d5bd7'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<script type="module" src="site.js"></script>
+</head>
+<body>
+<p class="demo-label"><strong>Fictional demo.</strong> This company isn’t real, and nothing can be booked here.</p>
+<header class="top"><p class="brand">Your site</p><p class="kind">Hotel</p></header>
+<main>
+  <section class="hero">
+    <div>
+      <h1>One clear promise.</h1>
+      <p class="lead" data-offer="text">Quiet rooms by the park. Breakfast is from 8:00.</p>
+    </div>
+    <svg class="art" viewBox="0 0 400 300" aria-hidden="true"><rect width="400" height="300" fill="var(--accent)"/><circle cx="200" cy="150" r="70" fill="var(--on-accent)"/></svg>
+  </section>
+  <section class="offer" aria-labelledby="offer-title">
+    <div class="price">
+      <h2 id="offer-title">One night</h2>
+      <p class="amount"><data data-offer="quote" value="80">€80</data></p>
+      <p class="source" id="source" role="status">Sample price.</p>
+    </div>
+    <dl class="facts">
+      <div><dt>Check-in</dt><dd>From 15:00</dd></div>
+      <div><dt>Refunds</dt><dd data-offer="refund">Free cancellation until the day before</dd></div>
+    </dl>
+    <details class="checkout">
+      <summary>Go to checkout</summary>
+      <p class="total">Total at checkout <data data-offer="checkout" value="80">€80</data></p>
+      <p>We ask for:</p>
+      <ul data-offer="asks">
+        <li data-ask="name"><label>Name <input disabled></label></li>
+        <li data-ask="email"><label>Email <input disabled></label></li>
+        <li data-ask="card"><label>Card <input disabled></label></li>
+      </ul>
+      <button type="button" disabled>Booking is off in this demo</button>
+    </details>
+  </section>
+</main>
+<footer>Made to test <a href="https://shehan121.github.io/rove/">Rove</a>. Every company here is made up.</footer>
+</body>
+</html>

@@ -1,0 +1,7 @@
+/* What makes this site look like itself. Copy the folder, then change this file and the picture in index.html. */
+:root{
+  --bg:#f6f6f4;--card:#fff;--ink:#161616;--soft:#5c5c5c;--line:#dcdcd8;
+  --accent:#2d5bd7;--on-accent:#fff;
+  --radius:14px;
+  --head:system-ui,-apple-system,"Segoe UI",sans-serif;--body:system-ui,-apple-system,"Segoe UI",sans-serif;
+}
