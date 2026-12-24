@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-site="northline" data-backend="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northline (fictional demo)</title>
+<meta name="description" content="A fictional airline made to test Rove.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Ccircle cx='5' cy='5' r='5' fill='%230a2fbf'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<script type="module" src="site.js"></script>
+<script type="module" src="flight.js"></script>
+</head>
+<body>
+<p class="demo-label"><strong>Fictional demo.</strong> This company isn’t real, and nothing can be booked here.</p>
+<header class="top"><p class="brand">Northline</p><p class="kind">Airline</p></header>
+<main>
+  <section class="hero">
+    <div>
+      <h1>New York to Lisbon, direct.</h1>
+      <p class="lead" data-offer="text">Direct from New York to Lisbon. One cabin bag included.</p>
+    </div>
+    <svg class="art" viewBox="0 0 520 420" aria-hidden="true">
+      <rect width="520" height="420" fill="#dbe7ff"/>
+      <circle cx="392" cy="116" r="54" fill="#ff6a3d"/>
+      <path d="M0 330C90 300 150 340 240 316S420 286 520 312V420H0Z" fill="#fff"/>
+      <path d="M0 372C110 342 190 384 300 360S450 340 520 356V420H0Z" fill="#b9d0ff"/>
+      <path d="M44 300Q250 60 470 214" fill="none" stroke="#0a2fbf" stroke-width="3" stroke-dasharray="2 11" stroke-linecap="round"/>
+      <g transform="translate(268 156) rotate(6)" fill="#0a2fbf"><path d="M-92-9H58Q92-8 98 4 92 14 60 14H-70Z"/><path d="M-14 6-62 74H-36L34 8Z"/><path d="M0-8-30-50H-10L36-8Z"/><path d="M-90-8-112-46H-90L-58-8Z"/></g>
+    </svg>
+  </section>
+  <section class="arrival" aria-labelledby="arrival-title">
+    <h2 id="arrival-title">Lands in Lisbon</h2>
+    <p class="time"><span id="planned"></span> <strong id="landing">18:05</strong> <span id="next-day"></span></p>
+    <p id="flight-status" role="status">Planned time.</p>
+  </section>
+  <section class="offer" aria-labelledby="offer-title">
+    <div class="price">
+      <h2 id="offer-title">One way, one person</h2>
+      <p class="amount"><data data-offer="quote" value="412">€412</data></p>
+      <p class="source" id="source" role="status">Sample price.</p>
+    </div>
+    <dl class="facts">
+      <div><dt>Refunds</dt><dd data-offer="refund">Full refund within 24 hours</dd></div>
+      <div><dt>Flight</dt><dd>Northline 204, every day</dd></div>
+    </dl>
+    <details class="checkout">
+      <summary>Go to checkout</summary>
+      <p class="total">Total at checkout <data data-offer="checkout" value="412">€412</data></p>
+      <p>We ask for:</p>
+      <ul data-offer="asks">
+        <li data-ask="name"><label>Name <input disabled></label></li>
+        <li data-ask="email"><label>Email <input disabled></label></li>
+        <li data-ask="date of birth"><label>Date of birth <input disabled></label></li>
+        <li data-ask="card"><label>Card <input disabled></label></li>
+      </ul>
+      <button type="button" disabled>Booking is off in this demo</button>
+    </details>
+  </section>
+</main>
+<footer>Made to test <a href="https://shehan121.github.io/rove/">Rove</a>. Every company here is made up.</footer>
+</body>
+</html>
