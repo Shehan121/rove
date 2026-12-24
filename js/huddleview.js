@@ -112,7 +112,7 @@ export function mountHuddle() {
   const mood = (c, next) => { c.before = c.mood; c.mood = next; c.since = performance.now(); };
   function speak(line) {
     speaker = crew.find((c) => c.id === line.who);
-    mood(speaker, line.mood);
+    mood(speaker, line.mood === 'object' ? 'object' : 'agree'); // yellow while thinking or speaking, orange to object
     for (const c of crew) if (c !== speaker && c.mood !== 'calm') mood(c, 'calm');
     for (const c of crew) c.item.classList.toggle('quiet', talking && c !== speaker);
     $('saying-who').textContent = speaker.name;
@@ -135,16 +135,26 @@ export function mountHuddle() {
     flight = { start: performance.now(), dots };
   }
 
+  /** Everyone goes back to white, after the last speaker has had a moment. */
+  async function settle() {
+    const id = run;
+    if (!still.matches) await sleep(1800);
+    if (id !== run) return;
+    speaker = null;
+    for (const c of crew) if (c.mood !== 'calm') mood(c, 'calm');
+    wake();
+  }
+
   function finish(result) {
     talking = false;
     $('skip').hidden = true;
     const last = result.lines.at(-1);
     speak(last);
     for (const [id, why] of Object.entries(result.lost)) reject(id, why);
-    for (const c of crew) { c.item.classList.remove('quiet'); if (last.mood !== 'calm' && c !== speaker) mood(c, last.mood); }
+    for (const c of crew) c.item.classList.remove('quiet');
     if (result.pick) { cards[result.pick.id].card.classList.add('picked'); cards[result.pick.id].note.textContent = 'Our pick'; }
     for (const { card } of Object.values(cards)) card.classList.remove('now');
-    speaker = null;
+    settle();
   }
 
   // The key comes from the chat's own settings (assistant.js) and is only used for the service it belongs to.
@@ -177,7 +187,7 @@ export function mountHuddle() {
       talking = false;
       $('skip').hidden = true;
       speak({ who: 'rove', mood: 'calm', text: 'I can answer questions about price, quality, trust and budget. Try one of those.', place: null });
-      speaker = null;
+      settle();
       return;
     }
     await play(answer(question.kind === 'choose' ? { ...options, ...question } : question, places), id, helped && { using, text, question });
