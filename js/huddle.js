@@ -24,6 +24,9 @@ const LIMITS = { cheap: 15, normal: PER_STAR, best: 1000 };
 export const fairRating = ({ rating, reviews }) => (rating * reviews + TYPICAL * DOUBT) / (reviews + DOUBT);
 export const total = (place) => place.price + place.fees;
 
+// A place sent without its site's details can't be checked, and the answer has to say so.
+const stopped = (place) => Boolean(place.site) && inspect(place.site).verdict === 'stop';
+
 /**
  * Weighs the places for one night. Returns the pick, or null, why each other place lost, and what the agents say.
  * `care` is cheap, normal or best: how much an extra star is worth.
@@ -36,7 +39,7 @@ export function debate(places, { budget = BUDGET, care = 'normal' } = {}) {
   let pick = null, nearest = null;
 
   for (const place of [...places].sort((a, b) => total(a) - total(b))) {
-    const cost = total(place), fair = fairRating(place), report = inspect(place.site);
+    const cost = total(place), fair = fairRating(place);
     const fees = place.fees ? `, with ${euro(place.fees)} of fees` : '';
     if (cost > budget) {
       say('penny', 'object', `${place.name} is ${euro(cost)}${fees}. That’s ${euro(cost - budget)} over budget.`, place);
@@ -44,8 +47,8 @@ export function debate(places, { budget = BUDGET, care = 'normal' } = {}) {
       continue;
     }
     if (!pick) say('penny', 'calm', `${lines.length ? 'Next' : 'Cheapest'} is ${place.name} at ${euro(cost)}${fees}.`, place);
-    if (report.verdict === 'stop') {
-      const failed = report.checks.filter((c) => !c.passed);
+    if (stopped(place)) {
+      const failed = inspect(place.site).checks.filter((c) => !c.passed);
       say('guard', 'object', `Stop. ${failed.map((c) => c.evidence).join('. ')}.`, place);
       drop(place, 'guard', `Failed ${failed.length} trust check${failed.length > 1 ? 's' : ''}`);
       continue;
@@ -74,9 +77,12 @@ export function debate(places, { budget = BUDGET, care = 'normal' } = {}) {
     }
   }
 
-  if (pick) say('rove', 'agree', `Book ${pick.name} for ${euro(total(pick))}. It’s the best value we trust.`, pick);
+  if (pick && !pick.site) {
+    say('guard', 'calm', `I wasn’t given the site for ${pick.name}, so I haven’t checked it.`, pick);
+    say('rove', 'agree', `${pick.name} is the best value at ${euro(total(pick))}. Check its site before you pay.`, pick);
+  } else if (pick) say('rove', 'agree', `Book ${pick.name} for ${euro(total(pick))}. It’s the best value we trust.`, pick);
   else {
-    const next = places.filter((p) => inspect(p.site).verdict !== 'stop' && fairRating(p) >= FLOOR).sort((a, b) => total(a) - total(b))[0];
+    const next = places.filter((p) => !stopped(p) && fairRating(p) >= FLOOR).sort((a, b) => total(a) - total(b))[0];
     if (next) nearest = { name: next.name, over_budget_eur: total(next) - budget };
     say('rove', 'object', next ? `None of these. The nearest good one is ${next.name}, ${euro(total(next) - budget)} over your ${euro(budget)}.` : 'None of these. I’d rather keep looking than book a bad one.', null);
   }
@@ -104,7 +110,7 @@ export function readQuestion(text, places) {
   if (named || (priced && /\b(why|what about|one|not)\b/.test(q))) return { kind: 'why', place: (named ?? priced).id };
   if (/\b(cheap\w*|save|saving|lowest|least)\b/.test(q)) return { kind: 'choose', care: 'cheap' };
   if (/\b(best|nicest|finest|luxury|quality|top|highest)\b/.test(q)) return { kind: 'choose', care: 'best' };
-  if (/\b(safe\w*|trust\w*|scam\w*|fake|honest)\b/.test(q)) { const bad = places.find((p) => inspect(p.site).verdict === 'stop'); if (bad) return { kind: 'why', place: bad.id }; }
+  if (/\b(safe\w*|trust\w*|scam\w*|fake|honest)\b/.test(q)) { const bad = places.find(stopped); if (bad) return { kind: 'why', place: bad.id }; }
   if (/\b(where|which|book|stay|hotel|worth|choose|pick|recommend|should)\b/.test(q)) return { kind: 'choose' };
   return null;
 }

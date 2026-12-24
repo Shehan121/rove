@@ -1,6 +1,6 @@
 # Rove's agents: design
 
-A proposal for issues #46, #29 and #48. Nothing here is built yet, except the rules it names.
+For issues #46, #29 and #48. This is built. The backend and the demo travel sites are not.
 
 ## The team
 
@@ -35,18 +35,25 @@ A place sent without site details can't be called trusted. The answer must say "
 3. Rove's agent runs in that visitor's browser, on that visitor's key. Rove gets only the request.
 4. Rove's shared tools run in a hidden frame from Rove's site and return the pick and the reasons.
 
-## Files to add
+## Files
 
-From the challenge's example, which passes its own check (26 checks passed, and the real model request was skipped because no key was given):
+- `rove_huddle.hocon`: the agent's instructions. Edit this, then run the command at its top to rebuild the files made from it
+- `agent-manifest.json` and `links.json`: edited by hand
+- `rove_huddle.network.json`, `agent-mcp.json`, `.well-known/`, `bridge/action-bridge.html` and `bridge/agent-manifest.json`: built
+- `js/agenttools.js`: the shared tools. `js/site-actions.js` adds `show_debate`, and `bridge/bridge-actions.js` shares the other three
+- `js/assistant.js`: starts the chat
+- `runtime/`: copied unchanged from the challenge repo, Apache 2.0
 
-- `agent-manifest.json`, `links.json`, `agent-mcp.json` and two `.well-known` files
-- `rove_huddle.hocon` (what we edit) and `rove_huddle.network.json` (built from it)
-- `site-actions.js` and `site.js`: connect the agent to the page
-- `bridge/`: what other sites may use
-- `runtime/`: copied unchanged from the challenge repo, Apache 2.0, about 2 MB
+## Decisions
 
-## To settle while building
+- The chat's settings replaced the old "Connect an AI" form. One key serves the chat and the question box.
+- The runtime loads with the page. Its 1.5 MB file is fetched only for agents with tools that Rove doesn't use.
+- The chat uses the model chosen in its settings. The question box always uses the model named in `js/brain.js`.
 
-- The runtime has its own key panel. It should replace "Connect an AI", so visitors connect once.
-- The runtime is 1.5 MB in one file. Load it only when the visitor opens the chat, and make sure the challenge check still finds it.
-- The publish step must copy the new files, including the `.well-known` folder.
+## Check it
+
+With the challenge repo next to this one and `npm start` running:
+
+```bash
+node ../agentic-web/conformance/check_site.mjs http://localhost:4330/ --local-site
+```

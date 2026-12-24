@@ -3,7 +3,7 @@ name: Publish prototype
 on:
   push:
     branches: [main]
-    paths: [index.html, 'assets/**', 'css/**', 'js/**', 'vendor/**', 'test/**', 'tools/stamp.mjs', package.json, .github/workflows/pages.yml]
+    paths: [index.html, 'assets/**', 'css/**', 'js/**', 'vendor/**', 'runtime/**', 'bridge/**', '.well-known/**', '*.json', 'test/**', 'tools/stamp.mjs', .github/workflows/pages.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npm test
-      - run: mkdir site && cp -R index.html assets css js vendor site/
+      - run: mkdir site && cp -R index.html assets css js vendor runtime bridge .well-known agent-manifest.json agent-mcp.json links.json rove_huddle.network.json site/
       - run: node tools/stamp.mjs site "${GITHUB_SHA::10}"
       - uses: actions/upload-pages-artifact@v3
         with:

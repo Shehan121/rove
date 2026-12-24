@@ -1,0 +1,77 @@
+{
+  "brand": "Rove",
+  "networks": [
+    {
+      "name": "rove_huddle",
+      "front_man": "rove",
+      "hocon": "./rove_huddle.network.json",
+      "description": "Compare places to stay by true price, fair rating and trust, or check a travel site before you give it your details.",
+      "tags": [
+        "agentified-website",
+        "travel",
+        "trust"
+      ],
+      "sample_queries": [
+        "Where should I stay?",
+        "Compare these for one night: Sea Rooms, €100, 1.3 stars from 240 guests, and Hill House, €250, 5 stars from 180 guests.",
+        "A hotel site quoted €140 but asks €210 at checkout and wants my card PIN. Should I use it?",
+        "Can you book it for me?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Rove calls no other sites. Any site's agent may call Rove and gets its three read-only tools."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "rove_huddle",
+    "front_man": "rove",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "rove_huddle",
+        "front_man": "rove",
+        "aliases": [
+          "rove_huddle",
+          "rove"
+        ],
+        "url": "rove_huddle"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./js/site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "show_debate",
+      "compare_places",
+      "check_site",
+      "get_sample_places"
+    ]
+  }
+}

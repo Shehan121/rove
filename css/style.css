@@ -185,13 +185,39 @@ button.quiet{min-height:44px;padding:0 16px;font-size:14px}
 .question input:focus-visible{outline:2px solid transparent;border-color:var(--new);box-shadow:0 2px 0 var(--new);caret-color:var(--new)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .chips button{min-height:44px;padding:0 16px;font-size:14px}
-.brain{margin-top:12px;max-width:640px}
-.brain summary{min-height:44px;display:flex;align-items:center;font-size:14px;color:var(--soft)}
-.brain[open]{padding-bottom:8px}
-.brain>p{color:var(--soft);font-size:15px;margin-top:4px}
-.brain .question{margin:12px 0}
-.brain #brain-note:not(:empty){color:var(--ink);margin-bottom:8px}
-.brain .fine{font-size:14px}
+.connect{margin-top:12px;font-size:14px;color:var(--soft)}
+.connect a{color:inherit;display:inline-flex;align-items:center;min-height:44px;text-underline-offset:4px}
+#brain-note{color:var(--ink)}
+.sent{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;margin-bottom:8px;color:var(--soft);font-size:15px}
+.sent[hidden],.chips[hidden]{display:none}
+#agent-address{font:14px/1.6 var(--mono);color:var(--ink);overflow-wrap:anywhere}
+.agents-only{padding-bottom:20px;color:var(--soft);font-size:15px;display:grid;gap:10px}
+.agents-only a{color:var(--ink)}
+.agent>.label{color:var(--soft);font-size:14px;margin-top:20px}
+#assistant-status{margin-top:24px;font-size:15px}
+/* The chat comes from runtime/, which stays unchanged. These rules only give it Rove's look. */
+#agent-app{margin-top:12px;max-width:820px;--ns-font:inherit;--ns-bg:var(--bg);--ns-fg:var(--ink);--ns-primary:var(--new);--ns-accent:var(--new);--ns-user-fg:var(--bg);--ns-border:var(--line);--ns-panelbg:var(--bg);--ns-msgbg:var(--unlit);--ns-muted:var(--soft)}
+#agent-app,#agent-app .ns-composed-app,#agent-app .ns-chat{font-family:inherit;background:var(--bg)}
+#agent-app :is(button,input,select){font-family:inherit;font-feature-settings:inherit;font-weight:400;min-height:44px;font-size:15px}
+#agent-app :is(input,select){background:var(--bg);color:var(--ink);border-color:var(--field)}
+#agent-app :is(input,select)::placeholder{color:var(--field);opacity:1}
+#agent-app :is(.ns-inputbar,.ns-settings-body) button:not(.ghost,#ns-newchat){color:var(--bg);border-radius:99px;padding:0 20px}
+#agent-app :is(.ghost,#ns-newchat){border-radius:99px}
+#agent-app b,#agent-app strong,#agent-app .ns-in-use,#agent-app .ns-key-help a,#agent-app .ns-key-providers a{font-weight:400}
+#agent-app .ns-header{border-bottom:1px solid var(--line);padding:8px 0;min-height:52px}
+#agent-app .ns-header h1,#agent-app .ns-brand{font-weight:400;font-size:18px}
+#agent-app .ns-llmbadge{background:none;border:1px solid var(--field);color:var(--ink);font-weight:400;font-size:13px;padding:3px 10px}
+#agent-app :is(.ns-devtoggle,.ns-action-status,.ns-breadcrumb),#agent-app [data-ns-slot="agents"]{display:none!important}
+#agent-app .ns-msg{font-size:16px;line-height:1.45;overflow-wrap:break-word}
+#agent-app :is(.ns-settings,.ns-settings-body,.ns-settings-body p,.ns-settings-body label,.ns-key-help,.ns-hint,.ns-in-use){font-size:14px;line-height:1.5}
+#agent-app .ns-llmbadge{white-space:normal;overflow-wrap:anywhere;border-radius:12px}
+#agent-app #ns-profile-hint{color:var(--soft)!important}
+#agent-app .ns-settings-body small{font-size:13px}
+#agent-app .ns-settings summary{min-height:44px;display:flex;align-items:center;padding:6px 0;font-size:15px}
+#agent-app .ns-settings-body{padding-inline:0}
+#agent-app.ns-composed-app [data-ns-slot="chat"]{height:auto}
+#agent-app .ns-chat{min-height:0}
+#agent-app.ready.ns-composed-app [data-ns-slot="chat"]{height:480px}
 .debate{position:relative;margin-top:clamp(36px,5vw,56px)}
 .debate canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .saying{--x:50%;position:relative;min-height:112px;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:18px;width:min(100%,560px);left:clamp(0px,calc(var(--x) - 280px),calc(100% - min(100%,560px)));text-align:center;transition:left .35s var(--ease)}

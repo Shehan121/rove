@@ -20,6 +20,8 @@
 <link rel="preload" href="vendor/fonts/geist-pixel.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 <script type="module" src="js/app.js"></script>
+<script type="module" src="js/assistant.js"></script>
+<link rel="agent-manifest" href="agent-manifest.json">
 </head>
 <body>
 <header class="top">
@@ -82,29 +84,36 @@
       <button class="main" type="submit">Ask</button>
     </form>
     <div class="chips" id="chips"></div>
-    <details class="brain" id="brain">
-      <summary id="brain-title">Connect an AI</summary>
-      <p id="brain-about">Then you can ask in your own words, in any language. The rules still choose the hotel.</p>
-      <form class="question" id="brain-form">
-        <label class="sr" for="brain-key">Otari or OpenRouter key</label>
-        <input id="brain-key" type="password" autocomplete="off" spellcheck="false" placeholder="Otari or OpenRouter key">
-        <button type="submit" id="brain-go">Connect</button>
-      </form>
-      <p id="brain-note" role="status"></p>
-      <p class="fine">Your key stays in this tab until you close it. Your questions go to that service and use its credit.</p>
-    </details>
+    <p class="connect"><a href="#agent" id="brain-title">Connect an AI</a> <span id="brain-note" role="status"></span></p>
     <div class="debate" id="debate">
       <canvas aria-hidden="true"></canvas>
       <div class="saying"><p class="who" id="saying-who"></p><p id="saying" aria-live="polite"></p></div>
       <ul class="agents" id="agents"></ul>
       <p class="skip"><button class="link" id="skip" type="button" hidden>Skip to the answer</button></p>
+      <p class="sent" id="sent" hidden><span>Rove’s AI agent sent these places.</span> <button class="link" id="samples" type="button">Show the sample hotels</button></p>
       <ul class="places" id="places"></ul>
     </div>
     <div class="behind">
       <details><summary>Everything they said</summary><ol id="said"></ol></details>
       <details><summary>What another AI agent gets</summary><pre id="data" tabindex="0"></pre></details>
     </div>
-    <p class="label">Four made-up hotels for one night in Lisbon. Fixed rules choose between them. <span id="brain-state">No AI is connected.</span></p>
+    <p class="label"><span id="origin">Four made-up hotels for one night in Lisbon.</span> Fixed rules choose between them. <span id="brain-state">No AI is connected.</span></p>
+  </section>
+
+  <section class="how agent" id="agent" aria-labelledby="agent-title" tabindex="-1">
+    <h2 id="agent-title">Talk to Rove’s agent.</h2>
+    <p class="lead">Send your own places to compare, or a travel site to check. The dots above play out what it decides.</p>
+    <p id="assistant-status" role="status">Loading the chat…</p>
+    <div id="agent-app">
+      <div data-ns-slot="header"></div>
+      <div data-ns-slot="chat"></div>
+      <div data-ns-slot="settings"></div>
+      <div data-ns-slot="agents"></div>
+    </div>
+    <p class="label">The agent runs in your browser on your own AI key. Your messages go to the AI service you choose and use its credit.</p>
+    <div class="behind">
+      <details><summary>For other AI agents</summary><div class="agents-only"><p>Any site’s agent can ask Rove. Add this address to its tools:</p><p><code id="agent-address"></code></p><p>It gets three read-only tools: compare places, check a site, and the four sample hotels. Rove runs in that site’s browser tab, on its visitor’s key, and receives only the question.</p><p><a href="agent-manifest.json">Agent file</a></p></div></details>
+    </div>
   </section>
 
   <section class="how" id="how" aria-labelledby="how-title" tabindex="-1">

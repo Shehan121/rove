@@ -8,6 +8,7 @@ from pathlib import Path
 class Fresh(SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Access-Control-Allow-Origin", "*")  # as on GitHub Pages, so other sites' agents can read Rove's files
         super().end_headers()
 
 

@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "rove_huddle",
+      "front_man": "rove",
+      "aliases": [
+        "rove_huddle",
+        "rove"
+      ],
+      "url": "rove_huddle"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
