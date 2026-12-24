@@ -57,7 +57,7 @@ Whole euros as a number, with no symbol: `412`. `0` means free. There is no othe
 
 - `tripId` is long and random. Anyone who has it can change the trip, so keep it in the page's memory, out of the page's address, and out of logs.
 - `flightRef` is a second random value that can only read the flight's times. Rove gives this one to the airline site.
-- One trip never affects another. A trip is deleted 24 hours after it starts, and then answers `not_found`.
+- One trip never affects another. A trip is deleted 24 hours after it starts, or when the backend restarts, and then answers `not_found`.
 
 ### Errors
 
@@ -142,6 +142,8 @@ A refused answer, `422`. `fields` uses the names and messages of `readRequest`:
 ```
 
 `GET /trips/{tripId}` returns the same reply with what has happened since: `check` (the last checks reply), `booking` (the bookings reply), `delay` in minutes, `plan` (the last plan) and `receipt` (the approval's receipt). Each is `null` until it exists.
+
+`POST /trips/{tripId}/reset`, with no body, puts a trip back to the moment it started. It keeps the same `tripId`, `flightRef`, `request` and `expires`, so an open airline page follows along. The reply, `200`, is the one from starting a trip. "Start again" on the page doesn't need this.
 
 ## Offers
 

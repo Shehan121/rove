@@ -2,7 +2,7 @@
 
 **Roam freely.** A travel agent that plans a trip, checks each site before sharing your details, and repairs the plan when a flight is delayed.
 
-> Status: early development. The frontend covers the whole journey with sample data. One agent plans trips from a description, compares places to stay and checks sites, using the visitor's own AI key. The backend only answers a health check so far, and the demo travel sites aren't built yet.
+> Status: early development. The frontend covers the whole journey with sample data. One agent plans trips from a description, compares places to stay and checks sites, using the visitor's own AI key. The backend can start, read and reset a trip, but the page doesn't use it yet. The demo travel sites aren't built yet.
 
 ## Run it
 
@@ -40,7 +40,7 @@ Live prototype: https://shehan121.github.io/rove/
 | `runtime/` | The challenge's browser runtime, copied unchanged |
 | `js/pages.js` | The three pages, each one screen tall, and moving one page per scroll |
 | `js/trip.js` | The sample trip and the repair rules, separate from the page code |
-| `backend/` | The backend: `app.js` answers requests, `server.js` starts it, and `test/` tests it. It is never published to the live prototype. |
+| `backend/` | The backend: `server.js` starts it, `app.js` reads requests and sends replies, `routes.js` says what each request does, `store.js` keeps trips in memory, `sample.js` holds the demo's starting data, and `test/` tests it. It is never published to the live prototype. |
 | `docs/api.md` | What the page and the backend send each other. Change it before the code. |
 | `test/` | Frontend tests |
 
