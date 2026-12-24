@@ -52,7 +52,7 @@ export function mountGlobe(host, first, { onPoint = () => {}, onPick = () => {},
   let visible = true;
   let dirty = true;
   let lost = false;
-  const lift = { x: 0, y: 0, power: 0, speed: 0, at: null }; // the dots that rise to meet the cursor; `at` is where it is, or null
+  const lift = { x: 0, y: 0, power: 0, speed: 0, at: null }; // the airport dots that pop at the cursor; `at` is where it is, or null
 
   const arcs = (now) => {
     const { ink, go, alert } = LOOK[theme];
@@ -99,16 +99,16 @@ export function mountGlobe(host, first, { onPoint = () => {}, onPick = () => {},
   canvas.addEventListener('webglcontextlost', () => { lost = true; fallback = mountStill(host, route); }, { once: true });
   let fallback = null;
 
-  /** Springs the raised dots up or down and lets them trail the cursor a little. Shares COBE's units: the globe's radius is 0.8. */
+  /** Pops the airport dots right at the cursor, to show they can be clicked. Shares COBE's units: the globe's radius is 0.8. */
   const raise = () => {
     if (lift.at) {
-      const pull = lift.power < 0.02 ? 1 : 0.28; // appears under the cursor, then follows it
+      const pull = lift.power < 0.02 ? 1 : 0.5; // appears under the cursor, then follows it
       lift.x += (lift.at.x - lift.x) * pull;
       lift.y += (lift.at.y - lift.y) * pull;
     }
-    lift.speed = (lift.speed + ((lift.at ? 1 : 0) - lift.power) * 0.09) * 0.74;
+    lift.speed = (lift.speed + ((lift.at && exploring ? 1 : 0) - lift.power) * 0.09) * 0.74;
     lift.power = Math.max(0, lift.power + lift.speed);
-    return [lift.x / view.scale, lift.y / view.scale, 0.24 / view.scale, still.matches ? 0 : lift.power / view.scale ** 0.6];
+    return [lift.x / view.scale, lift.y / view.scale, 0.075 / view.scale, still.matches ? 0 : lift.power];
   };
   const point = (event) => {
     const box = host.getBoundingClientRect();
