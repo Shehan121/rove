@@ -1,12 +1,16 @@
 import createGlobe from '../vendor/cobe.js';
+import { angleBetween, midpoint } from './airports.js';
 import { mountStill } from './stillglobe.js';
 
 const LOOK = {
-  dark: { dark: 1, diffuse: 1.3, mapBrightness: 7, baseColor: [0.34, 0.34, 0.34], glowColor: [0.13, 0.13, 0.13], ink: [1, 1, 1], go: [1, 0.9, 0], alert: [1, 0.33, 0.08] },
-  light: { dark: 0, diffuse: 0.5, mapBrightness: 2.2, baseColor: [1, 1, 1], glowColor: [0.94, 0.94, 0.94], ink: [0.04, 0.04, 0.04], go: [0.04, 0.04, 0.04], alert: [0.77, 0.24, 0] },
+  dark: { dark: 1, diffuse: 1.3, mapBrightness: 7, baseColor: [0.34, 0.34, 0.34], glowColor: [0.13, 0.13, 0.13], ink: [1, 1, 1], go: [1, 0.9, 0], alert: [1, 0.33, 0.08], big: [1, 0.9, 0], small: [0.72, 0.63, 0] },
+  light: { dark: 0, diffuse: 0.5, mapBrightness: 2.2, baseColor: [1, 1, 1], glowColor: [0.94, 0.94, 0.94], ink: [0.04, 0.04, 0.04], go: [0.04, 0.04, 0.04], alert: [0.77, 0.24, 0], big: [0.86, 0.6, 0], small: [0.92, 0.74, 0.25] },
 };
-const TILT = 0.42;
+const RADIUS = 0.81; // where COBE draws markers: the globe is 0.8 of the box, plus their height
+const ZOOM = [1, 5];
+const clamp = (n, [low, high]) => Math.min(high, Math.max(low, n));
 const facing = (longitude) => Math.PI - ((longitude * Math.PI) / 180 - Math.PI / 2);
+const HALF = Math.PI / 180;
 
 // COBE fails silently without WebGL, so ask a spare canvas first.
 function canDraw() {
@@ -18,28 +22,40 @@ function canDraw() {
 // Without CSS anchors, the labels follow the markers by hand.
 const ANCHORS = CSS.supports('anchor-name', '--a') && CSS.supports('bottom', 'anchor(top)');
 
-/** Draws the dotted globe and the flight. Returns setters for the page state and theme. */
-export function mountGlobe(host, { from, to }) {
-  if (!canDraw()) return mountStill(host, { from, to }, TILT);
+/** The view that shows a whole route: turned to its middle, and closer when it's short. */
+function viewOf({ from, to }) {
+  const [lat, lon] = midpoint(from.location, to.location);
+  const scale = clamp(0.8 / Math.max(0.01, angleBetween(from.location, to.location)), [1, 3.4]);
+  const lean = 0.55 + 0.45 * clamp((scale - 1) / 1.2, [0, 1]); // a wide view leans gently; a close one looks straight at the route
+  return { phi: facing(lon), theta: clamp(lat * HALF * lean, [-1.3, 1.3]), scale };
+}
+
+/** Draws the dotted globe, the flight and the airports. `onPoint` and `onPick` report the airport under the pointer. */
+export function mountGlobe(host, first, { onPoint = () => {}, onPick = () => {}, onMove = () => {} } = {}) {
+  if (!canDraw()) return mountStill(host, first);
   const canvas = host.querySelector('canvas');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const home = facing((from.location[1] + to.location[1]) / 2);
+  let route = first;
+  let target = viewOf(route);
+  let view = { ...target };
   let theme = 'dark';
   let state = 'calm';
-  let turn = 0; // how far the visitor has dragged the globe
-  let shown = 0;
+  let exploring = false;
+  let held = false; // the visitor has turned the globe, so it stays where they left it
+  let airports = [];
+  let watched = null; // an airport whose position the page wants to follow
   let drawn = still.matches ? 1 : 0;
   let began = 0;
-  let drag = null;
   let frame = 0;
   let visible = true;
   let dirty = true;
+  let lost = false;
 
   const arcs = (now) => {
     const { ink, go, alert } = LOOK[theme];
     const color = state === 'broken' ? alert : ink;
     const moving = state === 'broken' ? alert : go; // yellow can't be seen on white, so the light theme stays black
-    const path = { from: from.location, to: to.location };
+    const path = { from: route.from.location, to: route.to.location };
     const faint = color.map((c) => (theme === 'dark' ? c * 0.45 : c + (1 - c) * 0.6));
     const list = [{ ...path, color: still.matches ? color : faint, progress: drawn }];
     if (drawn >= 1 && !still.matches) {
@@ -51,18 +67,32 @@ export function mountGlobe(host, { from, to }) {
   };
 
   const look = () => {
-    const { ink, go, alert, ...rest } = LOOK[theme];
+    const { ink, go, alert, big, small, ...rest } = LOOK[theme];
     const end = state === 'broken' || state === 'stopped' ? alert : go;
-    return { ...rest, markerColor: ink, arcColor: ink, markers: [{ location: from.location, size: 0.025, id: 'from' }, { location: to.location, size: 0.035, id: 'to', color: end }] };
+    const near = view.scale ** -0.4; // dots grow more slowly than the map, so crowded places open up
+    const dots = exploring ? airports.map((a) => ({ location: a.location, size: (a.big ? 0.011 : 0.0065) * near, color: a.big ? big : small })) : [];
+    return {
+      ...rest, mapBrightness: rest.mapBrightness / view.scale ** (theme === 'dark' ? 1.5 : 0.6), mapSamples: view.scale > 1.8 ? 44000 : 22000, markerColor: ink, arcColor: ink, arcWidth: 0.55 / view.scale, arcHeight: Math.min(0.28, 0.33 * angleBetween(route.from.location, route.to.location)),
+      markers: [...dots, { location: route.from.location, size: 0.025 * near, id: 'from' }, { location: route.to.location, size: 0.035 * near, id: 'to', color: end }],
+    };
   };
+
+  /** Where a place is on the page, as shares of the box. Matches COBE's own projection. */
+  const project = ([lat, lon]) => {
+    const a = lat * HALF, b = lon * HALF - Math.PI;
+    const p = [-Math.cos(a) * Math.cos(b), Math.sin(a), Math.cos(a) * Math.sin(b)];
+    const x = Math.cos(view.now) * p[0] + Math.sin(view.now) * p[2];
+    const z = Math.cos(view.now) * p[2] - Math.sin(view.now) * p[0];
+    const reach = RADIUS * view.scale;
+    return { x: (x * reach + 1) / 2, y: (1 - (Math.cos(view.theta) * p[1] - Math.sin(view.theta) * z) * reach) / 2, front: Math.sin(view.theta) * p[1] + Math.cos(view.theta) * z > 0.02 };
+  };
+  view.now = view.phi;
 
   const size = () => host.clientWidth;
   const globe = createGlobe(canvas, {
     width: size(), height: size(), devicePixelRatio: Math.min(devicePixelRatio, 2),
-    phi: home, theta: TILT, mapSamples: 22000, markerElevation: 0.01, arcWidth: 0.55, arcHeight: 0.28, scale: 1,
-    ...look(), arcs: arcs(0),
+    phi: view.phi, theta: view.theta, mapSamples: 22000, markerElevation: 0.01, scale: 1, ...look(), arcs: arcs(0),
   });
-
   const labels = ['from', 'to'].map((name) => host.querySelector(`.place-${name}`));
   if (!ANCHORS) labels.forEach((label) => label.classList.add('placed'));
   const followMarkers = () => {
@@ -70,38 +100,132 @@ export function mountGlobe(host, { from, to }) {
       if (labels[i]) Object.assign(labels[i].style, { left: marker.style.left, top: marker.style.top });
     });
   };
-
-  let lost = false;
-  canvas.addEventListener('webglcontextlost', () => { lost = true; mountStill(host, { from, to }, TILT); }, { once: true });
+  canvas.addEventListener('webglcontextlost', () => { lost = true; fallback = mountStill(host, route); }, { once: true });
+  let fallback = null;
 
   const tick = (now) => {
     frame = 0;
     if (!visible || lost) return;
-    if (!drag && !still.matches) turn *= 0.985; // drift back so the route stays in view
-    const before = shown;
-    shown += (turn - shown) * (still.matches ? 1 : 0.12);
+    const ease = still.matches ? 1 : 0.09;
+    const before = view.scale;
+    let moving = false;
+    for (const key of ['phi', 'theta', 'scale']) {
+      const gap = target[key] - view[key];
+      if (Math.abs(gap) > 0.0004) { view[key] += gap * ease; moving = true; } else view[key] = target[key];
+    }
+    if (Math.abs(before - view.scale) > 0.001) dirty = true; // dot sizes depend on the zoom
     began ||= now;
     if (drawn < 1) drawn = Math.min(1, (now - began) / 1600);
-    if (!still.matches || dirty || before !== shown) {
-      const sway = still.matches ? 0 : Math.sin(now / 5200) * 0.16;
-      globe.update({ phi: home + sway + shown, arcs: arcs(now), ...(dirty ? look() : {}) });
+    if (!still.matches || dirty || moving) {
+      const sway = still.matches || held ? 0 : (Math.sin(now / 5200) * 0.16) / view.scale;
+      view.now = view.phi + (view.sway = (view.sway ?? 0) + (sway - (view.sway ?? 0)) * ease);
+      globe.update({ phi: view.now, theta: view.theta, scale: view.scale, ...(dirty ? look() : {}), arcs: arcs(now) });
       dirty = false;
       if (!ANCHORS) followMarkers();
+      host.classList.toggle('near', view.scale > 1.08);
+      if (watched) onMove(project(watched.location));
     }
-    if (!still.matches) frame = requestAnimationFrame(tick);
+    if (!still.matches || moving) frame = requestAnimationFrame(tick);
   };
   const wake = () => { if (!frame) frame = requestAnimationFrame(tick); };
+  const aim = (next) => {
+    const turn = Math.PI * 2;
+    next.phi = view.phi + ((((next.phi - view.phi + Math.PI) % turn) + turn) % turn) - Math.PI; // the short way round
+    target = next;
+    wake();
+  };
 
-  host.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, turn }; host.setPointerCapture(e.pointerId); });
-  host.addEventListener('pointermove', (e) => { if (drag) { turn = drag.turn + (e.clientX - drag.x) / 200; wake(); } });
-  for (const end of ['pointerup', 'pointercancel']) host.addEventListener(end, () => { drag = null; });
+  /** The nearest visible airport to a point on the screen. */
+  const airportAt = (event, reach) => {
+    if (!exploring) return null;
+    const box = host.getBoundingClientRect();
+    const px = event.clientX - box.left, py = event.clientY - box.top;
+    let best = null, least = reach;
+    for (const airport of airports) {
+      const p = project(airport.location);
+      if (!p.front) continue;
+      const gap = Math.hypot(p.x * box.width - px, p.y * box.height - py) - (airport.big ? 2 : 0);
+      if (gap < least) { least = gap; best = airport; }
+    }
+    return best;
+  };
+
+  const pointers = new Map();
+  let start = null;
+  let spread = 0;
+  host.addEventListener('pointerdown', (event) => {
+    if (event.target.closest('.pin')) return;
+    pointers.set(event.pointerId, event);
+    host.setPointerCapture(event.pointerId);
+    start = { x: event.clientX, y: event.clientY, phi: target.phi, theta: target.theta, moved: pointers.size > 1 };
+    spread = 0;
+  });
+  host.addEventListener('pointermove', (event) => {
+    if (!pointers.has(event.pointerId)) {
+      if (event.pointerType === 'mouse' && !event.target.closest('.pin')) onPoint(airportAt(event, 12));
+      return;
+    }
+    pointers.set(event.pointerId, event);
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      const next = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      if (spread) zoom(next / spread);
+      spread = next;
+      start.moved = true;
+      return;
+    }
+    const dx = event.clientX - start.x, dy = event.clientY - start.y;
+    if (!start.moved && Math.hypot(dx, dy) < 5) return;
+    start.moved = true;
+    held = true;
+    onPoint(null);
+    const pull = 2.4 / (size() * view.scale);
+    target.phi = start.phi + dx * pull;
+    if (exploring) target.theta = clamp(start.theta + dy * pull, [-1.35, 1.35]);
+    wake();
+  });
+  for (const end of ['pointerup', 'pointercancel']) {
+    host.addEventListener(end, (event) => {
+      if (!pointers.delete(event.pointerId)) return;
+      if (end === 'pointerup' && !start.moved && !pointers.size) onPick(airportAt(event, event.pointerType === 'mouse' ? 12 : 26));
+      if (pointers.size) { const [left] = pointers.values(); start = { x: left.clientX, y: left.clientY, phi: target.phi, theta: target.theta, moved: true }; }
+      else if (!exploring) { held = false; aim(viewOf(route)); } // drift back so the route stays in view
+    });
+  }
+  host.addEventListener('pointerleave', () => onPoint(null));
+  host.addEventListener('wheel', (event) => {
+    if (!exploring || !event.ctrlKey) return; // a pinch on a trackpad; plain scrolling still moves the page
+    event.preventDefault();
+    zoom(Math.exp(-event.deltaY / 120));
+  }, { passive: false });
+
+  function zoom(by) {
+    held = true;
+    target.scale = clamp(target.scale * by, ZOOM);
+    wake();
+  }
+
   new ResizeObserver(() => { globe.update({ width: size(), height: size() }); dirty = true; wake(); }).observe(host);
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) wake(); }).observe(host);
   still.addEventListener('change', () => { drawn = 1; dirty = true; wake(); });
   requestAnimationFrame(() => host.classList.add('ready'));
 
+  const refresh = () => { dirty = true; wake(); };
   return {
-    setState(next) { state = next; dirty = true; wake(); },
-    setTheme(next) { theme = next; dirty = true; wake(); },
+    setState(next) { state = next; refresh(); },
+    setTheme(next) { theme = next; refresh(); },
+    setAirports(next) { airports = next; refresh(); },
+    setExplore(next) { exploring = next; if (!next) { held = false; aim(viewOf(route)); } refresh(); },
+    setRoute(next) {
+      if (fallback) { fallback.setRoute(next); return; }
+      if (next.from.code === route.from.code && next.to.code === route.to.code) return;
+      route = next;
+      held = false;
+      if (!still.matches) { drawn = 0; began = 0; }
+      aim(viewOf(route));
+      refresh();
+    },
+    watch(airport) { watched = airport; refresh(); },
+    zoom,
   };
 }

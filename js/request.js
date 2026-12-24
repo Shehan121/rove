@@ -10,7 +10,7 @@ export const formatDay = (day) => new Intl.DateTimeFormat('en-GB', { weekday: 's
 
 /** A real calendar day, so 2027-02-30 is refused. */
 const isDay = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value) && addDays(value, 0) === value;
-const same = (a, b) => a.trim().toLowerCase() === b.toLowerCase();
+const same = (text, { name, code }) => [name, code, `${name} (${code})`].some((known) => known.toLowerCase() === text.trim().toLowerCase());
 
 export const LIMIT_DAYS = 330;
 
@@ -18,9 +18,9 @@ export const LIMIT_DAYS = 330;
 export function readRequest({ from, to, day, budget }, { trip, now }) {
   const errors = {};
   if (!from.trim()) errors.from = 'Add where you’re leaving from.';
-  else if (!same(from, trip.from.name)) errors.from = `This demo only leaves from ${trip.from.name}.`;
+  else if (!same(from, trip.from)) errors.from = `This demo can only book from ${trip.from.name} (${trip.from.code}).`;
   if (!to.trim()) errors.to = 'Add where you’re going.';
-  else if (!same(to, trip.to.name)) errors.to = `This demo only goes to ${trip.to.name}.`;
+  else if (!same(to, trip.to)) errors.to = `This demo can only book to ${trip.to.name} (${trip.to.code}).`;
 
   let valid = false;
   try { valid = isDay(day); } catch { /* not a date at all */ }

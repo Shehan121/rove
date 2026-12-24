@@ -5,6 +5,8 @@ import { buildItinerary } from './itinerary.js';
 import { showTicket } from './ticket.js';
 import { createDots } from './dots.js';
 import { mountGlobe } from './globe.js';
+import { readAirports, findAirport, distanceKm, label } from './airports.js';
+import { airportField, countryName } from './combobox.js';
 
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
@@ -18,7 +20,14 @@ createDots($('wordmark'), 'ROVE');
 for (const digit of document.querySelectorAll('[data-dots]')) createDots(digit, digit.dataset.dots);
 const clock = createDots($('clock'), formatTime(flight.time));
 let globe;
-try { globe = mountGlobe($('globe'), trip); } catch (error) { console.error('The globe could not start', error); }
+try { globe = mountGlobe($('globe'), trip, { onPoint: showTip, onPick: showPin, onMove: movePin }); } catch (error) { console.error('The globe could not start', error); }
+
+const demoRoute = { from: trip.from, to: trip.to };
+let airports = [trip.from, trip.to].map((a) => ({ ...a, country: a.code === 'JFK' ? 'US' : 'PT', name: a.city, key: a.city.toLowerCase(), cityKey: a.city.toLowerCase(), big: true }));
+let route = demoRoute; // what the globe shows
+
+let picked = null; // the airport whose card is open
+let follow = null; // the element that moves with the globe
 
 let run = 0; // cancels an older sequence when a newer one starts
 let request = null; // what the visitor asked for
@@ -40,7 +49,13 @@ const clockText = (time) => formatTime(time) + (isNextDay(time) ? ' +1 day' : ''
 
 function setState(state) { root.dataset.state = state; globe?.setState(state); }
 function say(headline, detail) { $('headline').textContent = headline; $('detail').textContent = detail; }
-function setStep(step) { root.dataset.step = step; $('edit').hidden = step !== 'offer'; }
+function setStep(step) {
+  root.dataset.step = step;
+  $('edit').hidden = step !== 'offer';
+  globe?.setExplore(step === 'plan');
+  showTip(null);
+  showPin(null);
+}
 function setArrival(time) { clock.set(formatTime(time)); $('arrival-text').textContent = `Arrives at ${clockText(time)}`; }
 
 /** Draws one stop. `was` is the old time, shown crossed out. */
@@ -86,6 +101,95 @@ function siteRow(site, report, { shown = report ? 4 : 0, replaced } = {}) {
 }
 const replaceSite = (site, ...rest) => $(`stop-${site.id}`).replaceWith(siteRow(site, ...rest));
 
+/** Shows a route on the globe and says what the demo can do with it. */
+function setRoute(next) {
+  route = next;
+  globe?.setRoute(next);
+  document.querySelector('.place-from').textContent = next.from.city;
+  document.querySelector('.place-to').textContent = next.to.city;
+  $('map').setAttribute('aria-label', `A dotted globe showing the flight from ${next.from.city} to ${next.to.city}.`);
+  const km = `${distanceKm(next.from.location, next.to.location).toLocaleString('en-GB')} km.`;
+  if (next.from.code === trip.from.code && next.to.code === trip.to.code) $('route-note').replaceChildren(`${km} One way, with one hotel night.`);
+  else $('route-note').replaceChildren(`${km} You can explore any route, but this demo only books New York to Lisbon. `, button('Use that route', () => fillRoute(demoRoute), 'link'));
+}
+
+/** Reads the two fields and draws the route once both are airports. */
+function readRoute() {
+  const from = findAirport($('from').value, airports);
+  const to = findAirport($('to').value, airports);
+  if (from && to && from.code !== to.code) setRoute({ from, to });
+}
+function fillRoute({ from, to }) {
+  $('from').value = label(from);
+  $('to').value = label(to);
+  showErrors({});
+  readRoute();
+}
+
+for (const id of ['from', 'to']) {
+  airportField($(id), () => airports, () => { showErrors({}); readRoute(); });
+  $(id).addEventListener('change', readRoute);
+}
+
+function showTip(airport) {
+  const tip = $('tip');
+  tip.hidden = !airport;
+  $('globe').classList.toggle('pointing', Boolean(airport));
+  if (!airport) { globe?.watch(picked); return; }
+  tip.replaceChildren(el('b', '', airport.code), ` ${airport.city}`);
+  follow = tip;
+  globe.watch(airport);
+}
+
+function showPin(airport) {
+  picked = airport;
+  const pin = $('pin');
+  pin.hidden = !airport;
+  globe?.watch(airport);
+  if (!airport) return;
+  $('tip').hidden = true;
+  follow = pin;
+  const choose = (end) => () => {
+    $(end).value = label(airport);
+    showPin(null);
+    showErrors({});
+    readRoute();
+    $(end).focus({ preventScroll: true });
+  };
+  pin.replaceChildren(
+    el('p', 'pin-code', airport.code), el('p', 'pin-city', `${airport.city}, ${countryName(airport.country)}`), el('p', 'pin-name', airport.name),
+    el('div', 'pin-actions', button('Fly from', choose('from')), button('Fly to', choose('to'), 'main')),
+  );
+}
+function movePin({ x, y, front }) {
+  const node = $('tip').hidden ? $('pin') : follow;
+  if (node.hidden) return;
+  const box = $('globe').getBoundingClientRect();
+  node.style.visibility = front ? 'visible' : 'hidden';
+  // Keep the whole card on the screen, whatever its airport does.
+  const half = node.offsetWidth / 2 + 12;
+  const left = Math.min(innerWidth - half, Math.max(half, box.left + x * box.width)) - box.left;
+  const below = box.top + y * box.height < node.offsetHeight + 80;
+  node.classList.toggle('below', below);
+  node.style.left = `${left}px`;
+  node.style.top = `${y * box.height}px`;
+}
+
+$('closer').addEventListener('click', () => globe?.zoom(1.5));
+$('wider').addEventListener('click', () => globe?.zoom(1 / 1.5));
+addEventListener('keydown', (event) => { if (event.key === 'Escape' && picked) showPin(null); });
+
+async function loadAirports() {
+  try {
+    const reply = await fetch('assets/airports.json');
+    if (!reply.ok) throw new Error(`Status ${reply.status}`);
+    airports = readAirports(await reply.json());
+  } catch (error) { console.warn('The airport list could not load, so only the demo route is offered', error); return; }
+  globe?.setAirports(airports);
+  $('tools-text').textContent = `${airports.length.toLocaleString('en-GB')} airports. Turn the globe and pick one.`;
+  $('tools').hidden = $('globe').classList.contains('flat');
+}
+
 const FIELDS = ['from', 'to', 'day', 'budget'];
 
 function showErrors(errors) {
@@ -107,12 +211,13 @@ function start({ keep = false } = {}) {
   $('day').min = addDays(now, 1);
   $('day').max = addDays(now, LIMIT_DAYS);
   if (!keep) {
-    $('from').value = trip.from.name;
-    $('to').value = trip.to.name;
+    $('from').value = label(trip.from);
+    $('to').value = label(trip.to);
     $('day').value = addDays(now, 14);
     $('budget').value = 600;
   }
   showErrors({});
+  readRoute();
   $('route').textContent = '';
   say('Roam freely.', 'Rove plans your trip, checks every site, and fixes the plan if your flight is late.');
   $('stops').replaceChildren();
@@ -126,6 +231,7 @@ $('ask').addEventListener('submit', (event) => {
   showErrors(result.errors);
   if (!result.request) { $(FIELDS.find((id) => result.errors[id])).focus(); return; }
   request = result.request;
+  setRoute(demoRoute);
   $('route').textContent = `${request.from} to ${request.to}, ${formatDay(request.day)}`;
   $('stops').replaceChildren(...choices.map((c) => siteRow(c.stopped[0]?.site ?? c.site)));
   check();
@@ -288,3 +394,4 @@ $('theme').addEventListener('click', () => setTheme(root.dataset.theme === 'dark
 
 setTheme('dark');
 start();
+loadAirports();

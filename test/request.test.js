@@ -9,9 +9,11 @@ const read = (change) => readRequest({ ...good, ...change }, { trip, now });
 
 test('a complete form becomes a request', () => assert.deepEqual(read({}), { errors: {}, request: { from: 'New York', to: 'Lisbon', day: '2027-01-07', budget: 600 } }));
 test('capitals and spaces in city names are forgiven', () => assert.deepEqual(read({ from: ' new york ' }).errors, {}));
+test('airport codes and labels are accepted', () => assert.deepEqual(read({ from: 'jfk', to: 'Lisbon (LIS)' }).errors, {}));
 test('other routes are refused, naming the demo route', () => {
   assert.match(read({ from: 'Paris' }).errors.from, /New York/);
   assert.match(read({ to: 'Rome' }).errors.to, /Lisbon/);
+  assert.match(read({ from: 'New York (LGA)' }).errors.from, /JFK/);
 });
 test('missing and impossible dates are refused', () => {
   for (const day of ['', '2027-02-30', '2027-13-01', 'soon']) assert.match(read({ day }).errors.day, /arrive/, day);

@@ -1,4 +1,6 @@
 // A still dotted globe with the route, for browsers that can't draw the moving one.
+import { midpoint } from './airports.js';
+
 const NS = 'http://www.w3.org/2000/svg';
 const DOTS = 1500;
 const SIZE = 0.4; // radius as a share of the box
@@ -11,8 +13,10 @@ function project([lat, lon], centre, tilt, lift = 1) {
   return { x: 0.5 + SIZE * lift * x, y: 0.5 - SIZE * lift * (y * Math.cos(tilt) - z * Math.sin(tilt)), depth: y * Math.sin(tilt) + z * Math.cos(tilt) };
 }
 
-export function mountStill(host, { from, to }, tilt) {
-  const centre = (from.location[1] + to.location[1]) / 2;
+export function mountStill(host, { from, to }) {
+  const [middle, centre] = midpoint(from.location, to.location);
+  const tilt = rad(middle) * 0.55;
+  host.querySelector('svg.still')?.remove();
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 1 1');
   svg.setAttribute('class', 'still');
@@ -37,7 +41,7 @@ export function mountStill(host, { from, to }, tilt) {
     dot(project([mix(0), mix(1)], centre, tilt, 1 + 0.18 * Math.sin(Math.PI * t)), i % 34 ? 0.0032 : 0.008, i === 34 ? 'path end' : 'path');
   }
   host.classList.add('flat', 'ready');
-  host.append(svg);
+  host.prepend(svg);
   for (const [name, place] of [['from', from], ['to', to]]) {
     const p = project(place.location, centre, tilt);
     const label = host.querySelector(`.place-${name}`);
@@ -46,5 +50,6 @@ export function mountStill(host, { from, to }, tilt) {
     label.style.top = `${p.y * 100}%`;
     label.style.opacity = 1;
   }
-  return { setState() {}, setTheme() {} };
+  const nothing = () => {};
+  return { setState: nothing, setTheme: nothing, setAirports: nothing, setExplore: nothing, watch: nothing, zoom: nothing, setRoute: (route) => mountStill(host, route) };
 }
