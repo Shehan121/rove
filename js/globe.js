@@ -52,6 +52,7 @@ export function mountGlobe(host, first, { onPoint = () => {}, onPick = () => {},
   let visible = true;
   let dirty = true;
   let lost = false;
+  const lift = { x: 0, y: 0, power: 0, speed: 0, at: null }; // the dots that rise to meet the cursor; `at` is where it is, or null
 
   const arcs = (now) => {
     const { ink, go, alert } = LOOK[theme];
@@ -98,6 +99,22 @@ export function mountGlobe(host, first, { onPoint = () => {}, onPick = () => {},
   canvas.addEventListener('webglcontextlost', () => { lost = true; fallback = mountStill(host, route); }, { once: true });
   let fallback = null;
 
+  /** Springs the raised dots up or down and lets them trail the cursor a little. Shares COBE's units: the globe's radius is 0.8. */
+  const raise = () => {
+    if (lift.at) {
+      const pull = lift.power < 0.02 ? 1 : 0.28; // appears under the cursor, then follows it
+      lift.x += (lift.at.x - lift.x) * pull;
+      lift.y += (lift.at.y - lift.y) * pull;
+    }
+    lift.speed = (lift.speed + ((lift.at ? 1 : 0) - lift.power) * 0.09) * 0.74;
+    lift.power = Math.max(0, lift.power + lift.speed);
+    return [lift.x / view.scale, lift.y / view.scale, 0.24 / view.scale, still.matches ? 0 : lift.power / view.scale ** 0.6];
+  };
+  const point = (event) => {
+    const box = host.getBoundingClientRect();
+    lift.at = event ? { x: ((event.clientX - box.left) / box.width) * 2 - 1, y: 1 - ((event.clientY - box.top) / box.height) * 2 } : null;
+  };
+
   const tick = (now) => {
     frame = 0;
     if (!visible || lost) return;
@@ -114,7 +131,7 @@ export function mountGlobe(host, first, { onPoint = () => {}, onPick = () => {},
     if (!still.matches || dirty || moving) {
       const sway = still.matches || held ? 0 : (Math.sin(now / 5200) * 0.16) / view.scale;
       view.now = view.phi + (view.sway = (view.sway ?? 0) + (sway - (view.sway ?? 0)) * ease);
-      globe.update({ phi: view.now, theta: view.theta, scale: view.scale, ...(dirty ? look() : {}), arcs: arcs(now) });
+      globe.update({ phi: view.now, theta: view.theta, scale: view.scale, lift: raise(), ...(dirty ? look() : {}), arcs: arcs(now) });
       dirty = false;
       if (!ANCHORS) followMarkers();
       host.classList.toggle('near', view.scale > 1.08);
@@ -163,6 +180,7 @@ export function mountGlobe(host, first, { onPoint = () => {}, onPick = () => {},
     spread = 0;
   });
   host.addEventListener('pointermove', (event) => {
+    if (event.pointerType === 'mouse') point(event.target.closest('.pin') ? null : event);
     if (!pointers.has(event.pointerId)) {
       if (event.pointerType === 'mouse' && !event.target.closest('.pin')) onPoint(lookAt(event).airport ?? null);
       return;
@@ -194,7 +212,7 @@ export function mountGlobe(host, first, { onPoint = () => {}, onPick = () => {},
       else if (!exploring) { held = false; aim(viewOf(route)); } // drift back so the route stays in view
     });
   }
-  host.addEventListener('pointerleave', () => onPoint(null));
+  host.addEventListener('pointerleave', () => { onPoint(null); point(null); });
   host.addEventListener('wheel', (event) => {
     if (!exploring || !event.ctrlKey) return; // a pinch on a trackpad; plain scrolling still moves the page
     event.preventDefault();
