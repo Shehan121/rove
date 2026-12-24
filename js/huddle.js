@@ -90,7 +90,7 @@ export function explain(id, places, options) {
   const lines = result.lines.filter((line) => line.place === id && line.who !== 'rove').map((line) => ({ ...line, text: line.text.replace(/^(Cheapest|Next) is (.+) at /, '$2 is ') }));
   const won = result.pick?.id === id;
   const last = won ? { who: 'rove', mood: 'agree', text: `That’s the one I’d book: ${place.name} for ${euro(total(place))}.`, place: id }
-    : { who: 'rove', mood: 'calm', text: result.pick ? `So I’d still book ${result.pick.name} for ${euro(total(result.pick))}.` : 'So I wouldn’t book it.', place: result.pick?.id ?? null };
+    : { who: 'rove', mood: 'calm', text: result.pick ? `Skip ${place.name}. I’d book ${result.pick.name} for ${euro(total(result.pick))}.` : `Skip ${place.name}.`, place: result.pick?.id ?? null };
   return { ...result, lines: [...lines, last] };
 }
 

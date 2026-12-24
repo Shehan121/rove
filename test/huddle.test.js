@@ -43,6 +43,7 @@ test('asking why gets a short answer that ends with the same pick', () => {
   const { lines, pick } = explain('a', places);
   assert.equal(pick, good);
   assert.ok(lines.length <= 4 && lines.at(-1).who === 'rove');
+  assert.match(answer(readQuestion('Are any of these a scam?', places), places).lines.at(-1).text, /^Skip Quinta Dourada\. I’d book Casa Miradouro/);
   assert.match(explain('d', places).lines.at(-1).text, /I’d book: Casa Miradouro/);
 });
 test('the data for AI agents matches the spoken answer', () => {
