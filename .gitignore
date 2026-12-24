@@ -3,3 +3,10 @@ node_modules/
 .env
 .env.*
 *.log
+demo-sites/README.md
+demo-sites/template/index.html
+demo-sites/template/offer.js
+demo-sites/template/site.json
+demo-sites/template/style.css
+demo-sites/template/theme.css
+ROVE_PLAN.md
