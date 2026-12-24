@@ -19,6 +19,7 @@ test('readings are checked before the rules see them', () => {
   assert.deepEqual(checkReading('{"kind":"choose","budget":-5,"care":"free"}', places), { kind: 'choose' });
   assert.deepEqual(checkReading('{"kind":"why","place":"b"}', places), { kind: 'why', place: 'b' });
   assert.equal(checkReading('{"kind":"why","place":"zzz"}', places), null);
+  assert.deepEqual(checkReading('{"kind":"why","place":"Hotel Novo"}', places), { kind: 'why', place: 'c' });
   assert.equal(checkReading('{"kind":"other"}', places), null);
   assert.throws(() => checkReading('sure!', places));
 });

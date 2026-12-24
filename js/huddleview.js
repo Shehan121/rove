@@ -174,6 +174,7 @@ export function mountHuddle() {
     const to = provider(key);
     $('brain-title').textContent = to ? `AI connected through ${to.name}` : 'Connect an AI';
     $('brain-state').textContent = to ? 'An AI reads your question and words the answer.' : 'No AI is connected.';
+    $('brain-about').textContent = `${to ? 'Ask' : 'Then you can ask'} in your own words, in any language. The rules still choose the hotel.`;
     $('brain-key').hidden = Boolean(to);
     $('brain-go').textContent = to ? 'Disconnect' : 'Connect';
     $('brain-note').textContent = note;
@@ -205,7 +206,8 @@ export function mountHuddle() {
       talking = true;
       $('skip').hidden = true;
       speak({ who: 'rove', mood: 'calm', text: 'Let me read that.', place: null });
-      try { question = await understand(using, text, places); helped = true; if (id === run) $('brain-note').textContent = ''; }
+      // If the AI turns a question away, the built-in reading still counts.
+      try { question = await understand(using, text, places) ?? question; helped = true; if (id === run) $('brain-note').textContent = ''; }
       catch (problem) { if (id === run) { $('brain-note').textContent = `${problem.message} I used the built-in rules instead.`; $('brain').open = true; } }
       if (id !== run) return;
       measure();
