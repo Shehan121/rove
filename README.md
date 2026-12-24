@@ -12,6 +12,21 @@ npm start
 
 Then open http://localhost:4330. `npm test` checks the repair rules. You need Python 3 and Node.js; there is nothing to install.
 
+Live prototype: https://shehan121.github.io/rove/
+
+## Working on it
+
+| Folder | What it holds |
+|---|---|
+| `index.html`, `css/`, `js/`, `vendor/` | The frontend. A push to `main` publishes these to the live prototype. |
+| `js/trip.js` | The sample trip and the repair rules, separate from the page code |
+| `backend/` | Backend code goes here. It is never published to the live prototype. |
+| `test/` | Tests, run before each publish |
+
+- Work on a branch and open a pull request into `main`.
+- GitHub Pages only serves files, so the backend needs its own host. It must allow requests from `https://shehan121.github.io`.
+- Never commit keys or passwords. `.env` files are already ignored.
+
 ## Plan
 
 - **Plan:** describe a trip once, and agents gather a flight, hotel, transfer and activities.
