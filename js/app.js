@@ -7,6 +7,7 @@ import { createDots } from './dots.js';
 import { mountGlobe } from './globe.js';
 import { readAirports, findAirport, distanceKm, label } from './airports.js';
 import { airportField } from './combobox.js';
+import { dateField } from './datefield.js';
 import { countryAt, countryName, readCountries } from './countries.js';
 import { dotPicture } from './picture.js';
 
@@ -229,6 +230,8 @@ async function loadCountries() {
 
 const FIELDS = ['from', 'to', 'day', 'budget'];
 
+const arrival = dateField($('day'), () => showErrors({}));
+
 function showErrors(errors) {
   for (const id of FIELDS) {
     $(`${id}-error`).textContent = errors[id] ?? '';
@@ -245,12 +248,11 @@ function start({ keep = false } = {}) {
   setStep('plan');
   setArrival(flight.time);
   const now = today();
-  $('day').min = addDays(now, 1);
-  $('day').max = addDays(now, LIMIT_DAYS);
+  arrival.range(now, addDays(now, 1), addDays(now, LIMIT_DAYS));
   if (!keep) {
     $('from').value = label(trip.from);
     $('to').value = label(trip.to);
-    $('day').value = addDays(now, 14);
+    arrival.set(addDays(now, 14));
     $('budget').value = 600;
   }
   showErrors({});

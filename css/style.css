@@ -20,6 +20,7 @@ body{background:var(--bg);color:var(--ink);min-height:100svh;display:flex;flex-d
 nav{display:flex;align-items:center;gap:clamp(14px,2vw,28px)}
 nav a{color:var(--soft);text-decoration:none;font-size:14px;padding:12px 0}
 nav a:hover{color:var(--ink)}
+::selection{background:#ffe600;color:#000}
 a:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:2px}
 
 .dots{display:block;overflow:visible}
@@ -100,8 +101,33 @@ a:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:
 .field input{font:inherit;font-feature-settings:inherit;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--field);border-radius:0;
   width:100%;min-width:0;min-height:44px;padding:0 2px;appearance:none;text-align:left}
 .field input:hover{border-color:var(--ink)}
-.field input::-webkit-date-and-time-value{text-align:left}
+.field input::-webkit-inner-spin-button{appearance:none;margin:0}
+.field input[type=number]{appearance:textfield}
+.field .date{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:0 2px;border:0;border-bottom:1px solid var(--field);border-radius:0;text-align:left}
+.field .date:hover{border-color:var(--ink)}
+.field .date:active{scale:none}
+.field .date::after{content:"";width:21px;height:16px;background:radial-gradient(circle,var(--ink) 1.4px,transparent 1.9px) 0 0/5.25px 5.33px}
+.calendar{position:absolute;z-index:5;top:calc(100% - 6px);left:116px;right:0;padding:10px;background:var(--bg);border:1px solid var(--field);border-radius:14px;box-shadow:0 18px 40px rgb(0 0 0/.35);scroll-margin:16px}
+.calendar[hidden]{display:none}
+.trip:has(:is(.calendar,.suggest):not([hidden])){z-index:3} /* above the section below */
+.calendar-head{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;margin-bottom:4px}
+.calendar-head button{min-height:44px;padding:0;font:16px/1 var(--mono);border-color:transparent}
+.calendar-head button:hover{border-color:var(--field)}
+.calendar-head [aria-disabled=true]{color:var(--field);cursor:default;border-color:transparent}
+.calendar table{width:100%;border-collapse:collapse;table-layout:fixed}
+.calendar th{font:400 13px/28px var(--mono);color:var(--soft)}
+.calendar td{padding:0;text-align:center}
+.calendar td button{width:min(100%,40px);min-height:40px;padding:0;border-color:transparent;font:15px/1 var(--mono)}
+.calendar td button:hover{border-color:var(--ink)}
+.calendar td button:focus-visible{outline-offset:-1px}
+.calendar [aria-current=date]{border-color:var(--field)}
+.calendar [aria-selected=true] button{background:var(--go);color:var(--on-go);border-color:var(--go)}
+.calendar .off{font-size:0;cursor:default;border-color:transparent;background:radial-gradient(circle,var(--field) 1.6px,transparent 2.1px)}
+.calendar .off:hover{border-color:transparent}
+.calendar .off:active{scale:none}
+.calendar .off[aria-current=date]{border-color:var(--field)}
 .field [aria-invalid]{border-color:var(--alert)}
+.field :is(input,.date):focus-visible,.field .date[aria-expanded=true]{outline:2px solid transparent;border-color:var(--new);box-shadow:0 2px 0 var(--new);caret-color:var(--new)}
 .error{grid-column:2;color:var(--alert);font-size:14px}
 .error:not(:empty){padding:6px 0 2px}
 
@@ -195,6 +221,7 @@ button.quiet{min-height:44px;padding:0 16px;font-size:14px}
   nav a{font-size:14px}
   .steps{grid-template-columns:1fr 1fr}
   .tools span{padding-left:0}
+  .calendar{position:static;grid-column:1/-1;margin:10px 0 6px;box-shadow:none}
   .tools{justify-content:space-between;padding:0 0 18px}
   .trip{padding-top:0}
   .digit svg{height:64px;margin-bottom:16px}

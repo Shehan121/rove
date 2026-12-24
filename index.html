@@ -60,7 +60,7 @@
       <form class="ask" id="ask" novalidate>
         <div class="field"><label for="from">From</label><input id="from" name="from" autocomplete="off" aria-describedby="from-error"><p class="error" id="from-error"></p></div>
         <div class="field"><label for="to">To</label><input id="to" name="to" autocomplete="off" aria-describedby="to-error"><p class="error" id="to-error"></p></div>
-        <div class="field"><label for="day">Arrive</label><input id="day" name="day" type="date" required aria-describedby="day-error"><p class="error" id="day-error"></p></div>
+        <div class="field"><label for="day" id="day-label">Arrive</label><button class="date" id="day" type="button" aria-labelledby="day-label day" aria-describedby="day-error"></button><p class="error" id="day-error"></p></div>
         <div class="field"><label for="budget">Budget, €</label><input id="budget" name="budget" type="number" inputmode="numeric" min="1" step="1" aria-describedby="budget-error"><p class="error" id="budget-error"></p></div>
         <div class="actions"><button class="main">Plan my trip</button><span class="label" id="route-note" role="status"></span></div>
       </form>
