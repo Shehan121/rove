@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-site="tejo-cars" data-backend="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tejo Cars (fictional demo)</title>
+<meta name="description" content="A fictional airport transfer made to test Rove.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Ccircle cx='5' cy='5' r='5' fill='%23ffc531'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<script type="module" src="site.js"></script>
+</head>
+<body>
+<p class="demo-label"><strong>Fictional demo.</strong> This company isn’t real, and nothing can be booked here.</p>
+<header class="top"><p class="brand">Tejo Cars</p><p class="kind">Airport transfer</p></header>
+<main>
+  <section class="hero">
+    <div>
+      <h1>From the gate to your door.</h1>
+      <p class="lead" data-offer="text">Your driver waits in the arrivals hall. Night rates apply from 21:00.</p>
+    </div>
+    <svg class="art" viewBox="0 0 520 380" aria-hidden="true">
+      <rect width="520" height="380" fill="#1b1b1b"/>
+      <circle cx="410" cy="86" r="34" fill="#ffc531"/>
+      <g stroke="#6a6a6a" stroke-width="3" fill="none"><path d="M0 232H520M150 232V84M350 232V84M0 190Q75 180 150 88 250 250 350 88 430 180 520 190"/><path d="M40 232V184M80 232V166M115 232V134M190 232V136M220 232V160M250 232V168M280 232V160M310 232V136M385 232V134M420 232V166M460 232V182"/></g>
+      <path d="M0 236H520V380H0Z" fill="#2a2a2a"/>
+      <path d="M0 330H520" stroke="#ffc531" stroke-width="5" stroke-dasharray="38 26"/>
+      <g transform="translate(138 206)"><path d="M10 62Q14 44 40 42L74 8Q82 0 96 0H158Q170 0 180 9L212 42 236 48Q250 52 250 68V88H4V70Z" fill="#ffc531"/><path d="M58 42 84 14Q88 10 96 10H118V42ZM128 10H156Q164 10 170 16L194 42H128Z" fill="#1b1b1b"/><rect x="108" y="-14" width="40" height="14" rx="3" fill="#fff"/><g fill="#0d0d0d" stroke="#e8e8e8" stroke-width="6"><circle cx="62" cy="90" r="20"/><circle cx="196" cy="90" r="20"/></g></g>
+    </svg>
+  </section>
+  <section class="rates" aria-labelledby="rates-title">
+    <h2 id="rates-title">Rates by pickup time</h2>
+    <dl>
+      <div><dt>Before 21:00</dt><dd>€28</dd></div>
+      <div class="night"><dt>From 21:00, night rate</dt><dd><data id="night" value="40">€40</data></dd></div>
+    </dl>
+  </section>
+  <section class="offer" aria-labelledby="offer-title">
+    <div class="price">
+      <h2 id="offer-title">Lisbon airport to your hotel</h2>
+      <p class="amount"><data data-offer="quote" value="28">€28</data></p>
+      <p class="source" id="source" role="status">Sample price.</p>
+    </div>
+    <dl class="facts">
+      <div><dt>Pickup</dt><dd>18:40, arrivals hall</dd></div>
+      <div><dt>Refunds</dt><dd><span data-offer="refund"></span>Speak to your driver.</dd></div>
+    </dl>
+    <details class="checkout">
+      <summary>Go to checkout</summary>
+      <p class="total">Total at checkout <data data-offer="checkout" value="28">€28</data></p>
+      <p>We ask for:</p>
+      <ul data-offer="asks">
+        <li data-ask="name"><label>Name <input disabled></label></li>
+        <li data-ask="phone"><label>Phone <input disabled></label></li>
+        <li data-ask="card"><label>Card <input disabled></label></li>
+      </ul>
+      <button type="button" disabled>Booking is off in this demo</button>
+    </details>
+  </section>
+</main>
+<footer>Made to test <a href="https://shehan121.github.io/rove/">Rove</a>. Every company here is made up.</footer>
+</body>
+</html>
