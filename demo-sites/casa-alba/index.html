@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" data-site="casa-alba" data-backend="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Casa Alba (fictional demo)</title>
+<meta name="description" content="A fictional small hotel made to test Rove.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Ccircle cx='5' cy='5' r='5' fill='%23a83f1d'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<script type="module" src="site.js"></script>
+</head>
+<body>
+<p class="demo-label"><strong>Fictional demo.</strong> This company isn’t real, and nothing can be booked here.</p>
+<header class="top"><p class="brand">Casa Alba</p><p class="kind">Hotel in Lisbon</p></header>
+<main>
+  <section class="hero">
+    <div>
+      <h1>A white house on the hill.</h1>
+      <p class="lead" data-offer="text">Twelve quiet rooms in Alfama. The desk closes at 23:00.</p>
+    </div>
+    <svg class="art" viewBox="0 0 460 520" aria-hidden="true">
+      <rect width="460" height="520" fill="#f3c9a5"/>
+      <circle cx="110" cy="112" r="46" fill="#e2683c"/>
+      <path d="M0 250 70 214 132 246V520H0Z" fill="#e9b48b"/><path d="M340 230 402 196 460 228V520H340Z" fill="#e9b48b"/>
+      <path d="M92 214H372V520H92Z" fill="#fffdf8"/>
+      <path d="M72 216 112 152H352L392 216Z" fill="#bb4a26"/><path d="M84 196H380M98 174H366" stroke="#9c3a1b" stroke-width="3"/>
+      <g fill="#2f5d62"><path d="M128 330V278A24 24 0 0 1 176 278V330Z"/><path d="M208 330V278A24 24 0 0 1 256 278V330Z"/><path d="M288 330V278A24 24 0 0 1 336 278V330Z"/><path d="M200 520V424A32 32 0 0 1 264 424V520Z"/></g>
+      <g stroke="#2f5d62" stroke-width="4" fill="none"><path d="M118 330H186M198 330H266M278 330H346M120 330V350H184V330M200 330V350H264V330M280 330V350H344V330"/></g>
+      <g fill="#4f7f4a"><circle cx="136" cy="446" r="25"/><circle cx="164" cy="462" r="19"/><circle cx="318" cy="454" r="25"/></g>
+      <path d="M118 478H182L174 520H126ZM290 478H348L340 520H298Z" fill="#bb4a26"/>
+      <circle cx="252" cy="476" r="4" fill="#f3c9a5"/>
+    </svg>
+  </section>
+  <section class="offer" aria-labelledby="offer-title">
+    <div class="price">
+      <h2 id="offer-title">One night, one room</h2>
+      <p class="amount"><data data-offer="quote" value="94">€94</data></p>
+      <p class="source" id="source" role="status">Sample price.</p>
+    </div>
+    <dl class="facts">
+      <div><dt>Refunds</dt><dd data-offer="refund">Free cancellation until the day before</dd></div>
+      <div><dt>Arriving after 23:00</dt><dd>Ask us for a door code</dd></div>
+    </dl>
+    <details class="checkout">
+      <summary>Go to checkout</summary>
+      <p class="total">Total at checkout <data data-offer="checkout" value="94">€94</data></p>
+      <p>We ask for:</p>
+      <ul data-offer="asks">
+        <li data-ask="name"><label>Name <input disabled></label></li>
+        <li data-ask="email"><label>Email <input disabled></label></li>
+        <li data-ask="card"><label>Card <input disabled></label></li>
+      </ul>
+      <button type="button" disabled>Booking is off in this demo</button>
+    </details>
+  </section>
+</main>
+<footer>Made to test <a href="https://shehan121.github.io/rove/">Rove</a>. Every company here is made up.</footer>
+</body>
+</html>
