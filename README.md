@@ -21,6 +21,7 @@ Live prototype: https://shehan121.github.io/rove/
 | `index.html`, `assets/`, `css/`, `js/`, `vendor/` | The frontend. A push to `main` publishes these to the live prototype. |
 | `js/airports.js`, `assets/airports.json` | Airport search and distances, and the 4,134 airports with scheduled flights |
 | `js/countries.js`, `assets/countries.txt`, `assets/best-for.json` | Which country a place is in, and what each one is best for. Edit the captions in `tools/best-for.txt`. |
+| `js/huddle.js`, `js/huddleview.js` | The huddle: the rules four agents use to choose a place to stay, and how they look on the page |
 | `js/trip.js` | The sample trip and the repair rules, separate from the page code |
 | `backend/` | Backend code goes here. It is never published to the live prototype. |
 | `test/` | Tests, run before each publish |

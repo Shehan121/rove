@@ -25,6 +25,7 @@
 <header class="top">
   <h1 class="wordmark"><span class="sr">Rove</span><span id="wordmark" aria-hidden="true"></span></h1>
   <nav>
+    <a href="#huddle">Huddle</a>
     <a href="#how">How it works</a>
     <button class="quiet" id="theme" type="button">Light</button>
   </nav>
@@ -71,6 +72,29 @@
 
     <p class="foot">Demo trip with fictional companies. Nothing is really booked.</p>
   </div>
+
+  <section class="how huddle" id="huddle" aria-labelledby="huddle-title" tabindex="-1">
+    <h2 id="huddle-title">Ask the huddle.</h2>
+    <p class="lead">Four agents argue about price, quality and trust, then agree on one place to stay.</p>
+    <form class="question" id="huddle-form">
+      <label class="sr" for="question">Ask about these places</label>
+      <input id="question" type="text" autocomplete="off" maxlength="140" placeholder="Why not the €100 one?">
+      <button class="main" type="submit">Ask</button>
+    </form>
+    <div class="chips" id="chips"></div>
+    <div class="debate" id="debate">
+      <canvas aria-hidden="true"></canvas>
+      <div class="saying"><p class="who" id="saying-who"></p><p id="saying" aria-live="polite"></p></div>
+      <ul class="agents" id="agents"></ul>
+      <p class="skip"><button class="link" id="skip" type="button" hidden>Skip to the answer</button></p>
+      <ul class="places" id="places"></ul>
+    </div>
+    <div class="behind">
+      <details><summary>Everything they said</summary><ol id="said"></ol></details>
+      <details><summary>What another AI agent gets</summary><pre id="data" tabindex="0"></pre></details>
+    </div>
+    <p class="label">Four made-up hotels for one night in Lisbon. The agents follow fixed rules, and no AI model is connected yet.</p>
+  </section>
 
   <section class="how" id="how" aria-labelledby="how-title" tabindex="-1">
     <h2 id="how-title">How it works</h2>
