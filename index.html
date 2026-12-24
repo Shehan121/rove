@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-state="calm">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rove</title>
+<meta name="description" content="A travel agent that repairs your trip when a flight is delayed.">
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="css/style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <h1 class="wordmark"><span class="sr">Rove</span><span id="wordmark" aria-hidden="true"></span></h1>
+  <button class="quiet" id="theme" type="button">Light</button>
+</header>
+
+<main class="stage">
+  <div class="globe" id="globe" role="img" aria-label="A dotted globe showing the flight from New York to Lisbon. Drag to turn it.">
+    <canvas></canvas>
+    <span class="place place-from" aria-hidden="true">New York</span>
+    <span class="place place-to" aria-hidden="true">Lisbon</span>
+  </div>
+
+  <section class="trip" aria-labelledby="route">
+    <p class="route" id="route">New York to Lisbon</p>
+    <div class="arrival">
+      <span class="sr" id="arrival-text"></span>
+      <div id="clock" aria-hidden="true"></div>
+    </div>
+    <div class="status" aria-live="polite">
+      <h2 id="headline" tabindex="-1"></h2>
+      <p id="detail"></p>
+    </div>
+    <ol class="stops" id="stops"></ol>
+    <div class="actions" id="actions"></div>
+  </section>
+</main>
+
+<footer class="foot">Demo trip with fictional companies. Nothing is really booked.</footer>
+</body>
+</html>

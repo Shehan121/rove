@@ -1,0 +1,72 @@
+<!doctype html><meta charset="utf-8"><title>Rove media</title>
+<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+<canvas id="c" width="2400" height="1600"></canvas>
+<script>
+// Usage: dots.html?scene=cover|board|eye|tap[&light=1]. Every scene is a grey picture resampled as dots.
+const q=new URLSearchParams(location.search),scene=q.get('scene')||'cover',light=q.has('light');
+const W=2400,H=1600,out=document.getElementById('c').getContext('2d');
+const BG=light?'#fff':'#000',ink=v=>{v=Math.max(0,Math.min(1,v));const g=Math.round(light?255-255*v:255*v);return`rgb(${g},${g},${g})`};
+out.fillStyle=BG;out.fillRect(0,0,W,H);
+const FONT='"Helvetica Neue",Helvetica,Arial,sans-serif';
+const buf=document.createElement('canvas');buf.width=W;buf.height=H;const b=buf.getContext('2d',{willReadFrequently:true});
+b.fillStyle='#000';b.fillRect(0,0,W,H);
+const hash=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
+const noise=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g);
+ return (hash(i,j)*(1-u)+hash(i+1,j)*u)*(1-v)+(hash(i,j+1)*(1-u)+hash(i+1,j+1)*u)*v};
+const fbm=(x,y)=>.55*noise(x,y)+.28*noise(x*2.1,y*2.1)+.17*noise(x*4.3,y*4.3);
+const dot=(x,y,r,v)=>{if(r<.4)return;out.fillStyle=ink(v);out.beginPath();out.arc(x,y,r,0,7);out.fill()};
+// shade(x,y) 0..1 is combined with whatever was painted in buf
+function halftone(p,shade){const d=b.getImageData(0,0,W,H).data;
+ for(let j=0;j*p*.88<H+p;j++)for(let i=0;i*p<W+p;i++){const x=i*p+(j%2?p/2:0),y=j*p*.88;if(x>=W||y>=H)continue;
+  const s=d[((y|0)*W+(x|0))*4]/255,v=shade?shade(x,y,s):s;dot(x,y,p*.5*Math.sqrt(Math.max(0,v))*.94,.3+.7*v)}}
+function caption(t,s,x=120,y=1430){out.textAlign='left';out.fillStyle=ink(1);out.font=`600 76px ${FONT}`;out.fillText(t,x,y);
+ out.fillStyle=ink(.62);out.font=`400 40px ${FONT}`;out.fillText(s,x,y+66)}
+function plane(c,x,y,s,a){c.save();c.translate(x,y);c.rotate(a);c.scale(s,s);c.beginPath();
+ c.moveTo(0,-100);c.bezierCurveTo(9,-92,12,-72,12,-50);c.lineTo(12,-28);c.lineTo(98,34);c.lineTo(98,50);c.lineTo(12,22);c.lineTo(9,66);
+ c.lineTo(34,86);c.lineTo(34,97);c.lineTo(0,88);c.lineTo(-34,97);c.lineTo(-34,86);c.lineTo(-9,66);c.lineTo(-12,22);c.lineTo(-98,50);c.lineTo(-98,34);
+ c.lineTo(-12,-28);c.lineTo(-12,-50);c.bezierCurveTo(-12,-72,-9,-92,0,-100);c.closePath();c.fill();c.restore()}
+const F={A:'0e11111f111111',B:'1e11111e11111e',C:'0e11101010110e',D:'1e11111111111e',E:'1f10101e10101f',F:'1f10101e101010',G:'0e11101711110f',H:'1111111f111111',I:'0e04040404040e',L:'1010101010101f',M:'111b1515111111',N:'11191513111111',O:'0e11111111110e',R:'1e11111e141211',S:'0f10100e01011e',T:'1f040404040404',V:'11111111110a04',W:'11111115151b11',Y:'11110a04040404',
+ 0:'0e11131519110e',1:'040c040404040e',2:'0e11010204081f',3:'1f02040201110e',4:'02060a121f0202',':':'00040400040400','.':'00000000000c0c',' ':'00000000000000'};
+const scenes={
+ cover(){
+  const cx=1500,cy=2500,R=1500;
+  const P=t=>{const u=1-t;return[u*u*300+2*u*t*1000+t*t*2010,u*u*1330+2*u*t*560+t*t*520]};
+  b.fillStyle='#fff';plane(b,2010,520,2.1,1.42);
+  halftone(13,(x,y,s)=>{const dx=(x-cx)/R,dy=(y-cy)/R,r=Math.hypot(dx,dy);
+   if(s>.5)return 1;
+   if(r<1){const z=Math.sqrt(1-r*r),l=Math.max(0,dx*.45-dy*.8+z*.12),U=dx*5/(z+.55),V=dy*5/(z+.55),wx=1.1*fbm(U*1.7+31,V*1.7+7),n=fbm(U*.8-V*.6+wx+12,U*.6+V*.8+wx+5),rim=Math.pow(r,26);
+    return Math.min(1,(n>.5?.75:.13)*Math.pow(l,1.5)*1.25+rim*.5*l+.015)}
+   const g=Math.exp(-(r-1)*16)*.16;return hash(x,y)>.988&&!(x<1220&&y<640)?.1+.3*hash(y,x):g});
+  for(let t=.045;t<.885;t+=.021){const[x,y]=P(t);out.fillStyle=BG;out.beginPath();out.arc(x,y,15,0,7);out.fill();dot(x,y,8,1)}
+  for(const t of[0,.33,.66]){const[x,y]=P(t);out.fillStyle=BG;out.beginPath();out.arc(x,y,44,0,7);out.fill();out.strokeStyle=ink(1);out.lineWidth=6;out.beginPath();out.arc(x,y,30,0,7);out.stroke();dot(x,y,13,1)}
+  // wordmark in its own finer dots
+  b.fillStyle='#000';b.fillRect(0,0,W,H);b.fillStyle='#fff';b.font=`800 430px ${FONT}`;b.fillText('Rove',100,470);
+  const d=b.getImageData(0,0,W,H).data,p=13;out.fillStyle=BG;
+  for(let y=100;y<520;y+=p)for(let x=90;x<1250;x+=p)if(d[((y|0)*W+(x|0))*4]>120)dot(x,y,5.7,1);
+  out.fillStyle=ink(.75);out.font=`400 58px ${FONT}`;out.fillText('Roam freely.',122,590)},
+ board(){
+  const p=16,cols=150,rows=100,on=new Map(),put=(t,c,r,k,v)=>[...t].forEach((ch,n)=>{const g=F[ch];if(!g)throw Error('glyph '+ch);
+   for(let y=0;y<7;y++){const m=parseInt(g.substr(y*2,2),16);for(let x=0;x<5;x++)if(m>>(4-x)&1)for(let a=0;a<k;a++)for(let e=0;e<k;e++)on.set((c+(n*6+x)*k+a)+','+(r+y*k+e),v)}});
+  [['FLIGHT','DELAYED 3H'],['TRANSFER','MOVED 21:40'],['HOTEL','TOLD'],['DINNER','TOMORROW']].forEach(([a,z],i)=>{put(a,12,10+i*13,1,.5);put(z,72,10+i*13,1,i?.85:1)});
+  for(let x=12;x<138;x++)on.set(x+',62',.4);
+  put('ALL SORTED.',12,71,2,1);
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const v=on.get(c+','+r);dot(c*p+8,r*p+8,v?6.6:3,v||.15)}},
+ eye(){
+  const cx=1200,cy=660,Rx=900;
+  halftone(14,(x,y)=>{const u=(x-cx)/Rx,dy=y-cy,k=Math.max(0,1-u*u),up=-430*Math.pow(k,.8),lo=350*Math.pow(k,.9),r=Math.hypot(x-cx,dy),a=Math.atan2(dy,x-cx);
+   if(Math.abs(u)<1&&dy>up&&dy<lo){const sh=Math.min(1,(dy-up)/170);
+    if(r<150)return 0;
+    if(r<345){const s=noise(a*16+60,r/120),e=(r-150)/195;return(.16+.8*Math.pow(s,1.3)*(1-Math.abs(e-.45)*.8))*(.35+.65*sh)*(r>322?.35:1)}
+    return(.92-.5*Math.abs(u))*(.25+.75*sh)}
+   const e=dy<=up?up-dy:dy-lo;if(Math.abs(u)<1.08)return .2*Math.exp(-Math.pow((e-95)/42,2))*k+.05*Math.exp(-e/200)*k;return 0});
+  const path=[[-68,4],[-20,54],[76,-52]];
+  for(let s=0;s<2;s++){const[A,B]=[path[s],path[s+1]],n=Math.round(Math.hypot(B[0]-A[0],B[1]-A[1])/17);for(let i=s?1:0;i<=n;i++)dot(cx+A[0]+(B[0]-A[0])*i/n,cy+A[1]+(B[1]-A[1])*i/n,10,1)}
+  caption('Checked before it sees you.','Rove inspects every travel site before sharing your details.')},
+ tap(){
+  const cx=1200,cy=650;b.fillStyle='#fff';b.textAlign='center';b.font=`800 250px ${FONT}`;b.fillText('Yes',cx,cy+88);
+  halftone(14,(x,y,s)=>{const r=Math.hypot(x-cx,y-cy);if(r<290)return s>.5?0:1;if(r<325)return 0;
+   const w=.5+.5*Math.cos((r-360)/19*(1-r/5200));return Math.pow(w,1.7)*Math.exp(-(r-325)/480)*(y>1300?Math.max(0,1-(y-1300)/60):1)});
+  caption('One tap. Trip fixed.','Rove prepares every change. Nothing happens until you say yes.')}
+};
+scenes[scene]();
+</script>
