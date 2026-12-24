@@ -22,6 +22,13 @@ export function createRoutes(store, { now = Date.now } = {}) {
   return {
     'GET /health': () => ({ status: 200, body: { status: 'ok' } }),
 
+    'GET /offers': () => ({ status: 200, body: { offers: store.getOffers() } }),
+
+    'GET /sites/:siteId/offer': ({ params }) => {
+      const offer = store.getOffer(params.siteId);
+      return offer ? { status: 200, body: offer } : failure(404, 'not_found', 'There is no demo site with that name.');
+    },
+
     'POST /trips': ({ body }) => {
       const { from, to, day, budget } = body ?? {};
       if (![from, to, day].every((answer) => typeof answer === 'string') || typeof budget !== 'number') {
