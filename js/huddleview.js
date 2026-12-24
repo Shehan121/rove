@@ -221,7 +221,7 @@ export function mountHuddle() {
     for (const { card, note } of Object.values(cards)) { card.classList.remove('out', 'picked', 'now'); note.textContent = ''; }
     // The AI words Rove's last line while the others talk. If it is late or wrong, the rules' own line stays.
     let worded = null;
-    if (helped) word(using, text, asData(result, places), result.lines.map((line) => line.text)).then((said) => { worded = said; }, () => {});
+    if (helped) word(using, text, question, result, places).then((said) => { worded = said; }, () => {});
     $('said').replaceChildren(...result.lines.map((line) => make('li', '', make('b', '', AGENTS.find((a) => a.id === line.who).name), line.text)));
     $('data').textContent = JSON.stringify(asData(result, places), null, 2);
     if (still.matches && helped) { for (let i = 0; i < 60 && !worded; i++) { await sleep(100); if (id !== run) return; } }

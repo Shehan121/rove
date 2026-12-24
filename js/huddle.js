@@ -33,7 +33,7 @@ export function debate(places, { budget = BUDGET, care = 'normal' } = {}) {
   const lost = {};
   const say = (who, mood, text, place) => lines.push({ who, mood, text, place: place?.id ?? null });
   const drop = (place, by, reason) => { lost[place.id] = { by, reason }; };
-  let pick = null;
+  let pick = null, nearest = null;
 
   for (const place of [...places].sort((a, b) => total(a) - total(b))) {
     const cost = total(place), fair = fairRating(place), report = inspect(place.site);
@@ -66,7 +66,7 @@ export function debate(places, { budget = BUDGET, care = 'normal' } = {}) {
     say('star', few ? 'calm' : 'agree', `${place.name}: ${quality}`, place);
     if (gain > 0 && more / gain <= LIMITS[care]) {
       say('penny', 'agree', `${euro(more)} more for ${one(gain)} extra stars. Worth it.`, place);
-      drop(pick, 'star', `${euro(more)} more buys a surer stay`);
+      drop(pick, 'star', `${euro(more)} cheaper, but less certain`);
       pick = place;
     } else {
       say('penny', 'object', gain > 0 ? `${euro(more)} more for ${one(gain)} extra stars. Not worth it.` : `${euro(more)} more and no better. No.`, place);
@@ -77,9 +77,10 @@ export function debate(places, { budget = BUDGET, care = 'normal' } = {}) {
   if (pick) say('rove', 'agree', `Book ${pick.name} for ${euro(total(pick))}. It’s the best value we trust.`, pick);
   else {
     const next = places.filter((p) => inspect(p.site).verdict !== 'stop' && fairRating(p) >= FLOOR).sort((a, b) => total(a) - total(b))[0];
+    if (next) nearest = { name: next.name, over_budget_eur: total(next) - budget };
     say('rove', 'object', next ? `None of these. The nearest good one is ${next.name}, ${euro(total(next) - budget)} over your ${euro(budget)}.` : 'None of these. I’d rather keep looking than book a bad one.', null);
   }
-  return { pick, lost, lines, budget, care };
+  return { pick, nearest, lost, lines, budget, care };
 }
 
 /** Why one place won or lost, in the words of whoever decided it. */
@@ -111,10 +112,11 @@ export function readQuestion(text, places) {
 export const answer = (question, places) => (question.kind === 'why' ? explain(question.place, places) : debate(places, question));
 
 /** The same answer as data, for another AI agent. */
-export function asData({ pick, lost, budget }, places) {
+export function asData({ pick, nearest, lost, budget }, places) {
   const name = (id) => places.find((p) => p.id === id).name;
   return {
     pick: pick && { name: pick.name, total_eur: total(pick), rating: pick.rating, reviews: pick.reviews, fair_rating: one(fairRating(pick)) },
+    ...(nearest && { nearest }),
     budget_eur: budget,
     rejected: Object.entries(lost).map(([id, { by, reason }]) => ({ name: name(id), by: AGENTS.find((a) => a.id === by).job.toLowerCase(), reason })),
     sample_data: true,

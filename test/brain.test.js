@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chat, checkReading, honest, provider, understand, word } from '../js/brain.js';
-import { asData, debate, places } from '../js/huddle.js';
+import { answer, asData, debate, places } from '../js/huddle.js';
 
 const KEY = 'otk_v1_eu_example';
 const facts = asData(debate(places), places);
@@ -34,7 +34,15 @@ test('problems come back in plain words', async () => {
   await assert.rejects(understand(KEY, 'hi', places, reply('')), /empty/);
   await assert.rejects(understand(KEY, 'hi', places, async () => { throw new TypeError('offline'); }), /Couldn’t reach/);
 });
+const say = (text, question = { kind: 'choose' }) => word(KEY, 'where?', question, answer(question, places), places, reply(text));
 test('an untrustworthy closing answer is dropped', async () => {
-  assert.equal(await word(KEY, 'where?', facts, [], reply('Stay at Casa Miradouro for €80.')), null);
-  assert.match(await word(KEY, 'where?', facts, [], reply('Stay at Casa Miradouro. Guests love it.')), /Casa/);
+  assert.equal(await say('Casa Miradouro fits your €300 budget.'), null);
+  assert.equal(await say('I’d book Quinta Dourada.', { kind: 'why', place: 'b' }), null);
+  assert.ok(await say('Quinta Dourada asks for your PIN. I’d book Casa Miradouro.', { kind: 'why', place: 'b' }));
+  assert.equal(await say('Stay at Casa Miradouro for €80.'), null);
+  const poor = { kind: 'choose', budget: 150 };
+  assert.equal(await say('Casa Miradouro is worth it: 180 guests agree.', poor), null);
+  assert.equal(await say('Book Hotel Novo.', poor), null);
+  assert.ok(await say('Nothing fits. The nearest good one is Hotel Novo, €70 over.', poor));
+  assert.match(await say('Stay at Casa Miradouro. Guests love it.'), /Casa/);
 });

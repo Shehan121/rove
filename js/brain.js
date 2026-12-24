@@ -1,8 +1,8 @@
 // The optional AI behind the huddle. It reads the question and words the answer.
 // It never chooses a hotel: the rules in huddle.js do that, and everything it returns is checked here.
-import { total } from './huddle.js';
+import { asData, total } from './huddle.js';
 
-const OTARI = { name: 'Otari', model: 'openai/gpt-oss-120b' };
+const OTARI = { name: 'Otari', model: 'openai/gpt-oss-120b', extra: { reasoning_effort: 'low' } }; // low is much quicker and plenty for this
 
 /** Works out where a key belongs from how it starts. Null when it isn't one we know. */
 export function provider(key) {
@@ -22,7 +22,7 @@ export async function chat(key, messages, send = fetch) {
     response = await send(`${to.url}/chat/completions`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: to.model, messages, temperature: 0, max_tokens: 700 }),
+      body: JSON.stringify({ model: to.model, messages, temperature: 0, max_tokens: 700, ...to.extra }),
       signal: AbortSignal.timeout(15000),
     });
   } catch { throw new Error(`Couldn’t reach ${to.name}.`); }
@@ -50,16 +50,33 @@ export async function understand(key, text, places, send) {
   return checkReading(await chat(key, [{ role: 'system', content: system }, { role: 'user', content: text }], send), places);
 }
 
-/** True when an answer is short, names the pick, and uses only numbers that are in the facts. */
+/**
+ * True when an answer is short, uses only numbers that are in the facts, and keeps to the decision.
+ * With a pick it must name it. Without one it must say how far over budget the nearest place is, so it can't recommend anything.
+ */
 export function honest(text, facts, question) {
   const numbers = (s) => (s.replace(/(\d),(?=\d{3}\b)/g, '$1').match(/\d+(\.\d+)?/g) ?? []).map(Number);
   const known = new Set(numbers(`${JSON.stringify(facts)} ${question}`));
-  return text.length <= 260 && !/https?:|www\.|[<>*#]/i.test(text) && (!facts.pick || text.includes(facts.pick.name)) && numbers(text).every((n) => known.has(n));
+  const { pick, nearest } = facts;
+  const keeps = pick ? text.includes(pick.name) : Boolean(nearest) && text.includes(nearest.name) && numbers(text).includes(nearest.over_budget_eur);
+  return keeps && text.length <= 260 && !/https?:|www\.|[<>*#]/i.test(text) && numbers(text).every((n) => known.has(n));
 }
 
 /** Rove's closing answer in the AI's words, or null when it can't be trusted. */
-export async function word(key, question, facts, said, send) {
-  const system = 'You are Rove, a calm travel agent. The decision below is final: never change it. Answer the traveller in one or two short, plain sentences, under 35 words. Name the picked place and the main reason. If nothing was picked, say so and what would help. Use only facts given here, no new numbers, sums, links or formatting.';
-  const text = await chat(key, [{ role: 'system', content: system }, { role: 'user', content: `Question: ${question}\nDecision: ${JSON.stringify(facts)}\nWhat was said: ${said.join(' ')}` }], send);
-  return honest(text, { ...facts, said }, question) ? text : null;
+export async function word(key, text, question, result, places, send) {
+  const { budget_eur: budget, sample_data: sample, ...facts } = asData(result, places);
+  if (question.budget) facts.budget_eur = budget; // never mention a budget the traveller didn't give
+  facts.places = places.map((p) => ({ name: p.name, total_eur: total(p), rating: p.rating, reviews: p.reviews })); // so prices are never compared from memory
+  const asked = places.find((p) => p.id === question.place && p.id !== result.pick?.id);
+  const said = result.lines.map((line) => line.text);
+  const system = [
+    'You are Rove, a calm travel agent. Your team has already decided, and you never change the decision.',
+    'Answer the traveller in the language they wrote in, in one or two short, friendly sentences, under 35 words, starting with the answer to what they asked.',
+    result.pick ? `Say that you would book ${result.pick.name}, and the main reason in everyday words.` : 'Say that nothing fits, then name the nearest good place and how many euros over budget it is, in digits. Never suggest lowering standards.',
+    asked ? `They asked about ${asked.name}: say first what is wrong with it.` : '',
+    'A high rating from very few guests is not proof of quality. Say nothing about comfort, rooms or location, because you know nothing about them.',
+    'Use only facts given here. No new numbers, sums, links, dashes or formatting. Copy names exactly.',
+  ].join(' ');
+  const reply = await chat(key, [{ role: 'system', content: system }, { role: 'user', content: `They asked: ${text}\nDecision: ${JSON.stringify(facts)}\nWhat the team said: ${said.join(' ')}` }], send);
+  return honest(reply, { ...facts, said }, text) ? reply : null;
 }
