@@ -1,0 +1,17 @@
+/* Mesa Nove: nine plates on a dark green cloth. */
+:root{
+  --bg:#0f2a22;--card:#17392f;--ink:#f6eddb;--soft:#b9c6b6;--line:#2f5647;
+  --accent:#ff8559;--on-accent:#1d120c;--radius:999px;
+  --head:Didot,"Bodoni 72","Playfair Display",Georgia,serif;--body:Optima,Candara,"Gill Sans",sans-serif;
+}
+h1,.amount,.brand{font-weight:500}
+.art,.offer,.times{border-radius:22px}
+.art{max-width:400px;justify-self:end}
+.times{margin-bottom:16px;padding:28px 30px;border:1px solid var(--line)}
+.days,.slots{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.days [aria-pressed=true],.slots [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.slots button{min-width:84px;padding:0 14px;font-variant-numeric:tabular-nums}
+.slots .taken{color:var(--soft);text-decoration:line-through}
+.slots .taken[aria-pressed=true]{color:var(--bg)}
+#answer{margin-top:20px;min-height:1.5em;font-size:21px}
+@media (max-width:760px){.art{justify-self:center;max-width:300px}}

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-site="mesa-nove" data-backend="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesa Nove (fictional demo)</title>
+<meta name="description" content="A fictional restaurant made to test Rove.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Ccircle cx='5' cy='5' r='5' fill='%23ff8559'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<script type="module" src="site.js"></script>
+<script type="module" src="page.js"></script>
+</head>
+<body>
+<p class="demo-label"><strong>Fictional demo.</strong> This company isn’t real, and nothing can be booked here.</p>
+<header class="top"><p class="brand">Mesa Nove</p><p class="kind">Restaurant in Lisbon</p></header>
+<main>
+  <section class="hero">
+    <div>
+      <h1>Nine tables. One long evening.</h1>
+      <p class="lead" data-offer="text">Last seating at 22:00.</p>
+    </div>
+    <svg class="art" viewBox="0 0 460 460" aria-hidden="true">
+      <rect width="460" height="460" fill="#17392f"/>
+      <g fill="#f0e4cc"><circle cx="110" cy="110" r="46"/><circle cx="230" cy="110" r="46"/><circle cx="350" cy="110" r="46"/><circle cx="110" cy="230" r="46"/><circle cx="350" cy="230" r="46"/><circle cx="110" cy="350" r="46"/><circle cx="230" cy="350" r="46"/><circle cx="350" cy="350" r="46"/></g>
+      <circle cx="230" cy="230" r="46" fill="#ff8559"/>
+      <g fill="none" stroke="#17392f" stroke-width="2.5"><circle cx="110" cy="110" r="30"/><circle cx="230" cy="110" r="30"/><circle cx="350" cy="110" r="30"/><circle cx="110" cy="230" r="30"/><circle cx="230" cy="230" r="30"/><circle cx="350" cy="230" r="30"/><circle cx="110" cy="350" r="30"/><circle cx="230" cy="350" r="30"/><circle cx="350" cy="350" r="30"/></g>
+    </svg>
+  </section>
+  <section class="times" aria-labelledby="times-title">
+    <h2 id="times-title">Is there a table?</h2>
+    <div class="days" role="group" aria-label="Day">
+      <button type="button" data-day="tonight" aria-pressed="true">Tonight</button>
+      <button type="button" data-day="tomorrow" aria-pressed="false">Tomorrow</button>
+    </div>
+    <div class="slots" id="slots" role="group" aria-label="Time"></div>
+    <p id="answer" role="status">Choose a time.</p>
+  </section>
+  <section class="offer" aria-labelledby="offer-title">
+    <div class="price">
+      <h2 id="offer-title">Table for one</h2>
+      <p class="amount"><data data-offer="quote" value="0">Free</data></p>
+      <p class="source" id="source" role="status">Sample price.</p>
+    </div>
+    <dl class="facts">
+      <div><dt>Refunds</dt><dd data-offer="refund">Cancel any time, no deposit</dd></div>
+      <div><dt>Seating</dt><dd>19:00 to 22:00, every day</dd></div>
+    </dl>
+    <details class="checkout">
+      <summary>Go to checkout</summary>
+      <p class="total">Total at checkout <data data-offer="checkout" value="0">Free</data></p>
+      <p>We ask for:</p>
+      <ul data-offer="asks">
+        <li data-ask="name"><label>Name <input disabled></label></li>
+        <li data-ask="phone"><label>Phone <input disabled></label></li>
+      </ul>
+      <button type="button" disabled>Booking is off in this demo</button>
+    </details>
+  </section>
+</main>
+<footer>Made to test <a href="https://shehan121.github.io/rove/">Rove</a>. Every company here is made up.</footer>
+</body>
+</html>
