@@ -1,0 +1,15 @@
+/* Tejo Cars: a taxi rank at night. */
+:root{
+  --bg:#ffc531;--card:#fff8e2;--ink:#17140b;--soft:#574a22;--line:#d9b24a;
+  --accent:#17140b;--on-accent:#ffc531;--radius:18px;
+  --head:"Arial Black","Arial Bold",Arial,sans-serif;--body:Arial,"Helvetica Neue",sans-serif;
+}
+.top{border-bottom:4px solid var(--ink);margin-bottom:28px;padding-bottom:16px}
+h1,.brand,.amount{font-weight:900;letter-spacing:-.04em}
+.lead,.kind,footer{color:#3f3515}
+.rates{margin-bottom:16px;padding:24px 30px;background:var(--ink);color:#fff;border-radius:var(--radius)}
+.rates dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 40px;margin-top:12px}
+.rates dl div{display:flex;justify-content:space-between;gap:20px;padding:12px 0;border-top:1px solid #4b4636}
+.rates dt{color:#d8d2c0}
+.rates dd{font-weight:700;font-variant-numeric:tabular-nums}
+.rates .night dd{color:#ffc531}
