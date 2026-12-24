@@ -33,8 +33,8 @@ export function formatTime(minutes) {
 
 export const isNextDay = (minutes) => minutes >= DAY;
 
-/** Works out what a delay breaks and how to fix it. Changes nothing itself. */
-export function planRepairs({ stops }, delay) {
+/** Works out what a delay breaks and how to fix it. Changes nothing itself. `nightRate` is the transfer's price right now. */
+export function planRepairs({ stops }, delay, { nightRate = RULES.nightRate } = {}) {
   const stop = Object.fromEntries(stops.map((s) => [s.id, s]));
   const landing = stop.flight.time + delay;
   const fixes = [];
@@ -44,7 +44,7 @@ export function planRepairs({ stops }, delay) {
   if (earliestPickup > pickup) {
     pickup = roundUp(earliestPickup, 5);
     const night = pickup >= RULES.nightRateFrom;
-    fixes.push({ id: 'transfer', time: pickup, cost: night ? RULES.nightRate : 0, note: night ? 'New pickup, night rate' : 'New pickup, same price' });
+    fixes.push({ id: 'transfer', time: pickup, cost: night ? nightRate : 0, note: night ? 'New pickup, night rate' : 'New pickup, same price' });
   }
 
   let arrival = stop.hotel.time;
@@ -61,4 +61,14 @@ export function planRepairs({ stops }, delay) {
   }
 
   return { delay, landing, fixes, cost: fixes.reduce((sum, f) => sum + f.cost, 0) };
+}
+
+/** Lists what differs between the plan the traveller saw and the same plan now. Approve only when this is empty. */
+export function findChanges(seen, latest) {
+  const ids = new Set([...seen.fixes, ...latest.fixes].map((f) => f.id));
+  return [...ids].flatMap((id) => {
+    const was = seen.fixes.find((f) => f.id === id);
+    const now = latest.fixes.find((f) => f.id === id);
+    return was?.cost === now?.cost && was?.time === now?.time ? [] : [{ id, was, now }];
+  });
 }

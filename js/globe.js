@@ -1,4 +1,5 @@
 import createGlobe from '../vendor/cobe.js';
+import { mountStill } from './stillglobe.js';
 
 const LOOK = {
   dark: { dark: 1, diffuse: 1.3, mapBrightness: 7, baseColor: [0.34, 0.34, 0.34], glowColor: [0.13, 0.13, 0.13], ink: [1, 1, 1], alert: [1, 0.29, 0.24] },
@@ -7,8 +8,19 @@ const LOOK = {
 const TILT = 0.42;
 const facing = (longitude) => Math.PI - ((longitude * Math.PI) / 180 - Math.PI / 2);
 
+// COBE fails silently without WebGL, so ask a spare canvas first.
+function canDraw() {
+  const spare = document.createElement('canvas');
+  const gl = spare.getContext('webgl2') || spare.getContext('webgl');
+  gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  return Boolean(gl);
+}
+// Without CSS anchors, the labels follow the markers by hand.
+const ANCHORS = CSS.supports('anchor-name', '--a') && CSS.supports('bottom', 'anchor(top)');
+
 /** Draws the dotted globe and the flight. Returns setters for the page state and theme. */
 export function mountGlobe(host, { from, to }) {
+  if (!canDraw()) return mountStill(host, { from, to }, TILT);
   const canvas = host.querySelector('canvas');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const home = facing((from.location[1] + to.location[1]) / 2);
@@ -50,9 +62,20 @@ export function mountGlobe(host, { from, to }) {
     ...look(), arcs: arcs(0),
   });
 
+  const labels = ['from', 'to'].map((name) => host.querySelector(`.place-${name}`));
+  if (!ANCHORS) labels.forEach((label) => label.classList.add('placed'));
+  const followMarkers = () => {
+    canvas.parentElement.querySelectorAll('canvas ~ div').forEach((marker, i) => {
+      if (labels[i]) Object.assign(labels[i].style, { left: marker.style.left, top: marker.style.top });
+    });
+  };
+
+  let lost = false;
+  canvas.addEventListener('webglcontextlost', () => { lost = true; mountStill(host, { from, to }, TILT); }, { once: true });
+
   const tick = (now) => {
     frame = 0;
-    if (!visible) return;
+    if (!visible || lost) return;
     if (!drag && !still.matches) turn *= 0.985; // drift back so the route stays in view
     const before = shown;
     shown += (turn - shown) * (still.matches ? 1 : 0.12);
@@ -62,6 +85,7 @@ export function mountGlobe(host, { from, to }) {
       const sway = still.matches ? 0 : Math.sin(now / 5200) * 0.16;
       globe.update({ phi: home + sway + shown, arcs: arcs(now), ...(dirty ? look() : {}) });
       dirty = false;
+      if (!ANCHORS) followMarkers();
     }
     if (!still.matches) frame = requestAnimationFrame(tick);
   };

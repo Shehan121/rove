@@ -2,7 +2,7 @@
 
 **Roam freely.** A travel agent that plans a trip, checks each site before sharing your details, and repairs the plan when a flight is delayed.
 
-> Status: early development. The frontend skeleton works with a sample trip. The agents, trust checks and demo travel sites aren't built yet.
+> Status: early development. The frontend covers the whole journey with sample data. The backend, agents and demo travel sites aren't built yet.
 
 ## Run it
 
@@ -18,7 +18,7 @@ Live prototype: https://shehan121.github.io/rove/
 
 | Folder | What it holds |
 |---|---|
-| `index.html`, `css/`, `js/`, `vendor/` | The frontend. A push to `main` publishes these to the live prototype. |
+| `index.html`, `assets/`, `css/`, `js/`, `vendor/` | The frontend. A push to `main` publishes these to the live prototype. |
 | `js/trip.js` | The sample trip and the repair rules, separate from the page code |
 | `backend/` | Backend code goes here. It is never published to the live prototype. |
 | `test/` | Tests, run before each publish |
