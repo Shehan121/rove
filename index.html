@@ -82,6 +82,17 @@
       <button class="main" type="submit">Ask</button>
     </form>
     <div class="chips" id="chips"></div>
+    <details class="brain" id="brain">
+      <summary id="brain-title">Connect an AI</summary>
+      <p>Then you can ask in your own words, in any language. The rules still choose the hotel.</p>
+      <form class="question" id="brain-form">
+        <label class="sr" for="brain-key">Otari or OpenRouter key</label>
+        <input id="brain-key" type="password" autocomplete="off" spellcheck="false" placeholder="Otari or OpenRouter key">
+        <button type="submit" id="brain-go">Connect</button>
+      </form>
+      <p id="brain-note" role="status"></p>
+      <p class="fine">Your key stays in this tab until you close it. Your questions go to that service and use its credit.</p>
+    </details>
     <div class="debate" id="debate">
       <canvas aria-hidden="true"></canvas>
       <div class="saying"><p class="who" id="saying-who"></p><p id="saying" aria-live="polite"></p></div>
@@ -93,7 +104,7 @@
       <details><summary>Everything they said</summary><ol id="said"></ol></details>
       <details><summary>What another AI agent gets</summary><pre id="data" tabindex="0"></pre></details>
     </div>
-    <p class="label">Four made-up hotels for one night in Lisbon. The agents follow fixed rules, and no AI model is connected yet.</p>
+    <p class="label">Four made-up hotels for one night in Lisbon. Fixed rules choose between them. <span id="brain-state">No AI is connected.</span></p>
   </section>
 
   <section class="how" id="how" aria-labelledby="how-title" tabindex="-1">

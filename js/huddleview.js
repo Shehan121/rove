@@ -1,4 +1,5 @@
 // The huddle on the page: four creatures made of dots that talk through a question.
+import { chat, provider, understand, word } from './brain.js';
 import { AGENTS, answer, asData, places, readQuestion, total } from './huddle.js';
 
 const $ = (id) => document.getElementById(id);
@@ -165,13 +166,50 @@ export function mountHuddle() {
     speaker = null;
   }
 
+  // The key lives in this tab only. It is never written into the page or sent anywhere but its own service.
+  let key = '';
+  try { key = sessionStorage.getItem('rove-key') ?? ''; } catch { /* storage is off: keep it in memory */ }
+  const keep = (value) => { key = value; try { if (value) sessionStorage.setItem('rove-key', value); else sessionStorage.removeItem('rove-key'); } catch { /* same */ } };
+  function showBrain(note = '') {
+    const to = provider(key);
+    $('brain-title').textContent = to ? `AI connected through ${to.name}` : 'Connect an AI';
+    $('brain-state').textContent = to ? 'An AI reads your question and words the answer.' : 'No AI is connected.';
+    $('brain-key').hidden = Boolean(to);
+    $('brain-go').textContent = to ? 'Disconnect' : 'Connect';
+    $('brain-note').textContent = note;
+  }
+  async function connect() {
+    if (key) { keep(''); showBrain('Disconnected.'); $('brain-key').focus(); return; }
+    const typed = $('brain-key').value.trim(), go = $('brain-go');
+    if (go.disabled) return;
+    go.disabled = true;
+    $('brain-note').textContent = 'Checking…';
+    try {
+      await chat(typed, [{ role: 'user', content: 'Reply with the word ready.' }]);
+      keep(typed);
+      $('brain-key').value = '';
+      showBrain('Connected. Ask anything about these four places.');
+    } catch (problem) { $('brain-note').textContent = problem.message; }
+    go.disabled = false;
+  }
+
   let skip = () => {};
-  async function ask(text) {
-    const id = ++run;
+  /** `smart` lets a connected AI help. The debate that plays by itself never spends anyone's credit. */
+  async function ask(text, smart = true) {
+    const id = ++run, using = smart ? key : '';
     skip();
-    const question = readQuestion(text, places);
     measure();
     flight = null;
+    let question = readQuestion(text, places), helped = false;
+    if (using) {
+      talking = true;
+      $('skip').hidden = true;
+      speak({ who: 'rove', mood: 'calm', text: 'Let me read that.', place: null });
+      try { question = await understand(using, text, places); helped = true; if (id === run) $('brain-note').textContent = ''; }
+      catch (problem) { if (id === run) { $('brain-note').textContent = `${problem.message} I used the built-in rules instead.`; $('brain').open = true; } }
+      if (id !== run) return;
+      measure();
+    }
     if (!question) {
       talking = false;
       $('skip').hidden = true;
@@ -181,8 +219,12 @@ export function mountHuddle() {
     }
     const result = answer(question, places);
     for (const { card, note } of Object.values(cards)) { card.classList.remove('out', 'picked', 'now'); note.textContent = ''; }
+    // The AI words Rove's last line while the others talk. If it is late or wrong, the rules' own line stays.
+    let worded = null;
+    if (helped) word(using, text, asData(result, places), result.lines.map((line) => line.text)).then((said) => { worded = said; }, () => {});
     $('said').replaceChildren(...result.lines.map((line) => make('li', '', make('b', '', AGENTS.find((a) => a.id === line.who).name), line.text)));
     $('data').textContent = JSON.stringify(asData(result, places), null, 2);
+    if (still.matches && helped) { for (let i = 0; i < 60 && !worded; i++) { await sleep(100); if (id !== run) return; } }
     if (!still.matches) {
       talking = true;
       $('skip').hidden = false;
@@ -198,12 +240,15 @@ export function mountHuddle() {
       if (result.pick) { measure(); gather(result.pick.id); await Promise.race([sleep(skipped ? 0 : 750), stop]); }
       if (id !== run) return;
     }
+    if (worded) { result.lines.at(-1).text = worded; $('said').lastChild.lastChild.textContent = worded; }
     finish(result);
   }
 
   $('chips').replaceChildren(...ASK.map((text) => { const chip = make('button', '', text); chip.type = 'button'; chip.addEventListener('click', () => { $('question').value = ''; ask(text); }); return chip; }));
   $('huddle-form').addEventListener('submit', (event) => { event.preventDefault(); const field = $('question'); ask(field.value.trim() || field.placeholder); });
   $('skip').addEventListener('click', () => skip());
+  $('brain-form').addEventListener('submit', (event) => { event.preventDefault(); connect(); });
+  showBrain();
   debate.addEventListener('pointermove', (event) => { if (event.pointerType === 'mouse') { const r = debate.getBoundingClientRect(); pointer = { x: event.clientX - r.left, y: event.clientY - r.top }; } });
   debate.addEventListener('pointerleave', () => { pointer = null; });
 
@@ -213,6 +258,6 @@ export function mountHuddle() {
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) { measure(); wake(); } }).observe(debate);
   new MutationObserver(wake).observe(document.documentElement, { attributeFilter: ['data-theme'] });
   // The first debate plays by itself, once the agents are properly in view.
-  const first = new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) return; first.disconnect(); if (!run) ask(ASK[0]); }, { threshold: 0.9 });
+  const first = new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) return; first.disconnect(); if (!run) ask(ASK[0], false); }, { threshold: 0.9 });
   first.observe($('agents'));
 }
