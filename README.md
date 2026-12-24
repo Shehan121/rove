@@ -38,4 +38,4 @@ The travel sites in the demo will be fictional.
 
 Being built for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/), following the [Open Agentic Web specification](https://github.com/cognizant-ai-labs/agentic-web).
 
-The globe is [COBE](https://github.com/shuding/cobe) by Shu Ding, used under the [MIT License](vendor/cobe.LICENSE.txt).
+The globe is [COBE](https://github.com/shuding/cobe) by Shu Ding, used under the [MIT License](vendor/cobe.LICENSE.txt). The fonts are [Geist Pixel](vendor/fonts/geist-pixel.LICENSE.txt) by Vercel and basement.studio, and [Departure Mono](vendor/fonts/departure-mono.LICENSE.txt) by Helena Zhang, both under the SIL Open Font License.
