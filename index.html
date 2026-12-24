@@ -1,11 +1,22 @@
 <!doctype html>
-<html lang="en" data-theme="dark" data-state="calm">
+<html lang="en" data-theme="dark" data-state="calm" data-step="plan">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rove</title>
-<meta name="description" content="A travel agent that repairs your trip when a flight is delayed.">
+<title>Rove: roam freely</title>
+<meta name="description" content="Rove plans your trip, checks every travel site before it sees your details, and fixes the plan when your flight is late.">
 <meta name="theme-color" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://shehan121.github.io/rove/">
+<meta property="og:title" content="Rove: roam freely">
+<meta property="og:description" content="Plans your trip, checks every travel site, and fixes the plan when your flight is late.">
+<meta property="og:image" content="https://shehan121.github.io/rove/assets/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The word Rove in white dots above a dotted globe, with a dotted plane flying past.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="preload" href="vendor/fonts/geist-pixel.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 <script type="module" src="js/app.js"></script>
@@ -13,31 +24,63 @@
 <body>
 <header class="top">
   <h1 class="wordmark"><span class="sr">Rove</span><span id="wordmark" aria-hidden="true"></span></h1>
-  <button class="quiet" id="theme" type="button">Light</button>
+  <nav>
+    <a href="#how">How it works</a>
+    <button class="quiet" id="theme" type="button">Light</button>
+  </nav>
 </header>
 
-<main class="stage">
-  <div class="globe" id="globe" role="img" aria-label="A dotted globe showing the flight from New York to Lisbon. Drag to turn it.">
-    <canvas></canvas>
-    <span class="place place-from" aria-hidden="true">New York</span>
-    <span class="place place-to" aria-hidden="true">Lisbon</span>
+<main>
+  <div class="stage">
+    <div class="globe" id="globe" role="img" aria-label="A dotted globe showing the flight from New York to Lisbon.">
+      <canvas></canvas>
+      <span class="place place-from" aria-hidden="true">New York</span>
+      <span class="place place-to" aria-hidden="true">Lisbon</span>
+    </div>
+
+    <section class="trip" id="trip" aria-label="Your trip" tabindex="-1">
+      <p class="route"><span id="route"></span> <button class="link" id="edit" type="button" hidden>Edit trip</button></p>
+      <div class="arrival">
+        <span class="sr" id="arrival-text"></span>
+        <div id="clock" aria-hidden="true"></div>
+      </div>
+      <div class="status" aria-live="polite">
+        <h2 id="headline"></h2>
+        <p id="detail"></p>
+      </div>
+
+      <form class="ask" id="ask" novalidate>
+        <div class="field"><label for="from">From</label><input id="from" name="from" autocomplete="off" aria-describedby="from-error"><p class="error" id="from-error"></p></div>
+        <div class="field"><label for="to">To</label><input id="to" name="to" autocomplete="off" aria-describedby="to-error"><p class="error" id="to-error"></p></div>
+        <div class="field"><label for="day">Arrive</label><input id="day" name="day" type="date" required aria-describedby="day-error"><p class="error" id="day-error"></p></div>
+        <div class="field"><label for="budget">Budget, €</label><input id="budget" name="budget" type="number" inputmode="numeric" min="1" step="1" aria-describedby="budget-error"><p class="error" id="budget-error"></p></div>
+        <div class="actions"><button class="main">Plan my trip</button><span class="label">This demo flies one way from New York to Lisbon, with one hotel night.</span></div>
+      </form>
+
+      <ol class="stops" id="stops"></ol>
+      <div class="actions" id="actions"></div>
+    </section>
+
+    <p class="foot">Demo trip with fictional companies. Nothing is really booked.</p>
   </div>
 
-  <section class="trip" aria-labelledby="route">
-    <p class="route" id="route">New York to Lisbon</p>
-    <div class="arrival">
-      <span class="sr" id="arrival-text"></span>
-      <div id="clock" aria-hidden="true"></div>
+  <section class="how" id="how" aria-labelledby="how-title" tabindex="-1">
+    <h2 id="how-title">How it works</h2>
+    <ol class="steps">
+      <li><span class="digit" data-dots="1" aria-hidden="true"></span><h3>Plan</h3><p>Say where, when and how much. Rove finds a flight, a transfer, a hotel and dinner.</p></li>
+      <li><span class="digit" data-dots="2" aria-hidden="true"></span><h3>Check</h3><p>Every site faces four checks before it sees your details. If a site fails, Rove finds another.</p></li>
+      <li><span class="digit" data-dots="3" aria-hidden="true"></span><h3>Repair</h3><p>When your flight is late, Rove finds everything that no longer fits and works out new times.</p></li>
+      <li><span class="digit" data-dots="4" aria-hidden="true"></span><h3>Approve</h3><p>See every change and what it costs. One tap accepts them all, and nothing changes before that.</p></li>
+    </ol>
+    <div class="truth">
+      <div><h3>What really runs</h3><ul><li>The four checks on each site’s details</li><li>The new plan for each delay</li><li>The refusal when a price has changed</li></ul></div>
+      <div><h3>What’s made up</h3><ul><li>The travel companies, their sites and prices</li><li>The flight delay, which you start yourself</li><li>The bookings, so nothing is charged or sent</li></ul></div>
     </div>
-    <div class="status" aria-live="polite">
-      <h2 id="headline" tabindex="-1"></h2>
-      <p id="detail"></p>
-    </div>
-    <ol class="stops" id="stops"></ol>
-    <div class="actions" id="actions"></div>
+    <button class="main" id="reset" type="button">Start the demo again</button>
   </section>
 </main>
 
-<footer class="foot">Demo trip with fictional companies. Nothing is really booked.</footer>
+<dialog class="ticket" id="itinerary" aria-labelledby="ticket-title"></dialog>
+<noscript><p class="foot">Rove needs JavaScript to plan a trip.</p></noscript>
 </body>
 </html>
