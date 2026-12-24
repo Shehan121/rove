@@ -1,0 +1,38 @@
+/* The layout every demo site shares. Keep it the same in every folder; colours, fonts and shapes belong in theme.css. */
+*{box-sizing:border-box;margin:0}
+body{min-height:100svh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:17px/1.5 var(--body);-webkit-text-size-adjust:100%}
+h1,h2,.brand,.amount{font-family:var(--head)}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.demo-label{padding:10px 24px;background:#161616;color:#fff;font:14px/1.4 system-ui,sans-serif;text-align:center}
+.top,main,footer{width:min(1080px,100% - 48px);margin-inline:auto}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:20px;padding:26px 0}
+.brand{font-size:22px;font-weight:700}
+.kind,.source,footer{color:var(--soft);font-size:15px}
+main{flex:1}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center;padding:12px 0 40px}
+h1{font-size:clamp(38px,6vw,68px);line-height:1.02;letter-spacing:-.02em;text-wrap:balance}
+.lead{margin-top:18px;max-width:34ch;font-size:19px;color:var(--soft)}
+.art{display:block;width:100%;height:auto;border-radius:var(--radius)}
+.offer{display:grid;grid-template-columns:auto 1fr;gap:28px 64px;padding:30px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
+h2{font-size:17px;font-weight:600}
+.amount{font-size:56px;line-height:1.15;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:18px 32px;align-content:start}
+dt{color:var(--soft);font-size:15px}
+.checkout{grid-column:1/-1;border-top:1px solid var(--line);padding-top:22px}
+summary{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;border-radius:var(--radius);background:var(--accent);color:var(--on-accent);font-weight:600;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+.total{display:flex;justify-content:space-between;gap:20px;margin:22px 0;font-size:21px;font-weight:600}
+.checkout ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:10px 0 20px;padding:0;list-style:none}
+label{display:block;font-size:15px}
+label::first-letter{text-transform:uppercase}
+input{display:block;width:100%;min-height:46px;margin-top:5px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font:inherit}
+button{min-height:48px;padding:0 22px;border:1px solid var(--line);border-radius:var(--radius);background:none;color:var(--ink);font:inherit;cursor:pointer}
+button:disabled,input:disabled{cursor:not-allowed}
+button:disabled{color:var(--soft)}
+footer{padding:36px 0 30px}
+@media (max-width:760px){
+  .top,main,footer{width:calc(100% - 40px)}
+  .hero{grid-template-columns:1fr;gap:26px;padding-bottom:26px}
+  .offer{grid-template-columns:1fr;padding:22px}
+}

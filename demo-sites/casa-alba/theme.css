@@ -1,0 +1,12 @@
+/* Casa Alba: limewash, terracotta and an old-style serif. */
+:root{
+  --bg:#fbf5ec;--card:#fffdf8;--ink:#33261d;--soft:#6d5a4c;--line:#e6d7c4;
+  --accent:#a83f1d;--on-accent:#fff;--radius:10px;
+  --head:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--body:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+}
+.brand{font-size:27px;font-weight:500;font-style:italic}
+h1{font-weight:500}
+.amount{font-weight:500}
+@media (min-width:761px){.hero{grid-template-columns:1.1fr .9fr}}
+.art{border-radius:240px 240px 10px 10px;max-width:400px;justify-self:end}
+@media (max-width:760px){.art{justify-self:center;max-width:300px}}
