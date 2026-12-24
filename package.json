@@ -2,8 +2,10 @@
   "name": "rove",
   "private": true,
   "type": "module",
+  "engines": { "node": ">=22.9" },
   "scripts": {
     "start": "python3 tools/serve.py",
-    "test": "node --test test/*.test.js"
+    "backend": "node --env-file-if-exists=.env backend/server.js",
+    "test": "node --test test/*.test.js backend/test/*.test.js"
   }
 }

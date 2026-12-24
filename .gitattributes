@@ -1,0 +1,2 @@
+# A test compares this file with the built one, so Windows must not change its line endings.
+*.hocon text eol=lf

@@ -2,6 +2,7 @@
 node_modules/
 .env
 .env.*
+!.env.example
 *.log
 demo-sites/README.md
 demo-sites/template/index.html

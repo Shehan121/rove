@@ -1,0 +1,15 @@
+# Runs the frontend and backend tests on every pull request. Publishing is in pages.yml.
+name: Tests
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm test

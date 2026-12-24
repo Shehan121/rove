@@ -2,7 +2,7 @@
 
 **Roam freely.** A travel agent that plans a trip, checks each site before sharing your details, and repairs the plan when a flight is delayed.
 
-> Status: early development. The frontend covers the whole journey with sample data. One agent plans trips from a description, compares places to stay and checks sites, using the visitor's own AI key. The backend and demo travel sites aren't built yet.
+> Status: early development. The frontend covers the whole journey with sample data. One agent plans trips from a description, compares places to stay and checks sites, using the visitor's own AI key. The backend only answers a health check so far, and the demo travel sites aren't built yet.
 
 ## Run it
 
@@ -10,7 +10,17 @@
 npm start
 ```
 
-Then open http://localhost:4330. `npm test` checks the repair rules. You need Python 3 and Node.js; there is nothing to install.
+Then open http://localhost:4330. You need Python 3 and Node.js 22.9 or newer; there is nothing to install.
+
+To start the backend, in a second terminal:
+
+```bash
+npm run backend
+```
+
+Then open http://localhost:4331/health, which should show `{"status":"ok"}`. It works without any settings. To change one, copy `.env.example` to `.env` and edit the copy.
+
+`npm test` runs the frontend and backend tests. They also run on every pull request.
 
 Live prototype: https://shehan121.github.io/rove/
 
@@ -30,11 +40,12 @@ Live prototype: https://shehan121.github.io/rove/
 | `runtime/` | The challenge's browser runtime, copied unchanged |
 | `js/pages.js` | The three pages, each one screen tall, and moving one page per scroll |
 | `js/trip.js` | The sample trip and the repair rules, separate from the page code |
-| `backend/` | Backend code goes here. It is never published to the live prototype. |
-| `test/` | Tests, run before each publish |
+| `backend/` | The backend: `app.js` answers requests, `server.js` starts it, and `test/` tests it. It is never published to the live prototype. |
+| `docs/api.md` | What the page and the backend send each other. Change it before the code. |
+| `test/` | Frontend tests |
 
 - Work on a branch and open a pull request into `main`.
-- GitHub Pages only serves files, so the backend needs its own host. It must allow requests from `https://shehan121.github.io`.
+- The backend uses Node.js with no framework, so it can share the rules in `js/`. We plan to host it on [Render](https://render.com/docs/free) with the start command `npm run backend`, `HOST=0.0.0.0` and `ALLOWED_ORIGINS=https://shehan121.github.io`. Render's free plan sleeps after 15 quiet minutes, so use a paid one during judging.
 - Never commit keys or passwords. `.env` files are already ignored.
 
 ## Plan
