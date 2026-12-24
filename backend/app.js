@@ -1,13 +1,10 @@
-// Answers requests as docs/api.md describes. Starting the server is in server.js, so tests can use any port.
+// Reads requests and sends replies as docs/api.md describes. What each request does is in routes.js.
+// Starting the server is in server.js, so tests can use any port.
 import { createServer } from 'node:http';
+import { createRoutes, failure } from './routes.js';
+import { createStore } from './store.js';
 
-// One entry per request: 'METHOD /path' and a function that returns { status, body }.
-const routes = {
-  'GET /health': () => ({ status: 200, body: { status: 'ok' } }),
-};
-
-/** Every error has this shape. The page acts on `code` and may show `message`. */
-const failure = (status, code, message) => ({ status, body: { error: { code, message } } });
+const MOST_BYTES = 10_000; // every request in docs/api.md is far smaller
 
 /** Reads a comma-separated list of site addresses. A wrong one stops the start, because browsers would silently block it. */
 export function readOrigins(text) {
@@ -19,7 +16,40 @@ export function readOrigins(text) {
   });
 }
 
-export function createApp({ origins = [], handlers = routes } = {}) {
+/** Finds the function for a request, and the values in its address. */
+function findRoute(routes, method, path) {
+  const parts = path.split('/');
+  for (const [name, handle] of Object.entries(routes)) {
+    const [wanted, pattern] = name.split(' ');
+    const names = pattern.split('/');
+    if (wanted !== method || names.length !== parts.length) continue;
+    if (!names.every((part, i) => (part.startsWith(':') ? parts[i] : part === parts[i]))) continue;
+    return { handle, params: Object.fromEntries(names.flatMap((part, i) => (part.startsWith(':') ? [[part.slice(1), parts[i]]] : []))) };
+  }
+  return null;
+}
+
+/** Returns { body }, which is undefined when nothing was sent, or { problem } when it can't be used. */
+async function readBody(request) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request) {
+    size += chunk.length;
+    if (size <= MOST_BYTES) chunks.push(chunk);
+  }
+  if (size > MOST_BYTES) return { problem: 'That request is too large.' };
+  if (!size) return { body: undefined };
+  try { return { body: JSON.parse(Buffer.concat(chunks).toString('utf8')) }; } catch { return { problem: 'That request isn’t valid JSON.' }; }
+}
+
+async function answer(routes, request) {
+  const found = findRoute(routes, request.method, request.url.split('?')[0]);
+  if (!found) return failure(404, 'not_found', 'There is nothing at this address.');
+  const { body, problem } = await readBody(request);
+  return problem ? failure(400, 'bad_request', problem) : found.handle({ params: found.params, body });
+}
+
+export function createApp({ origins = [], routes = createRoutes(createStore()) } = {}) {
   return createServer(async (request, response) => {
     const { origin } = request.headers;
     response.setHeader('Cache-Control', 'no-store');
@@ -36,9 +66,7 @@ export function createApp({ origins = [], handlers = routes } = {}) {
 
     let reply;
     try {
-      const path = request.url.split('?')[0];
-      const handle = Object.hasOwn(handlers, `${request.method} ${path}`) && handlers[`${request.method} ${path}`];
-      reply = handle ? await handle(request) : failure(404, 'not_found', 'There is nothing at this address.');
+      reply = await answer(routes, request);
     } catch (error) {
       console.error(error); // the details stay here and never reach the visitor
       reply = failure(500, 'server_error', 'Something went wrong. Please try again.');
