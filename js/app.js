@@ -47,7 +47,7 @@ function setArrival(time) { clock.set(formatTime(time)); $('arrival-text').textC
 function row(stop, { time = stop.time, was, note, tone = '' } = {}) {
   const when = el('span', 'time');
   if (was !== undefined) when.append(el('span', 'sr', 'was '), el('s', '', formatTime(was)), el('span', 'sr', ' now '));
-  when.append(clockText(time));
+  when.append(el('span', 'fresh', clockText(time)));
   const node = el('li', `stop ${tone}`, el('span', 'kind', stop.kind), el('span', 'name', stop.name), when);
   node.id = `stop-${stop.id}`;
   if (note) node.append(el('span', 'note', note));

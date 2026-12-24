@@ -2,8 +2,8 @@ import createGlobe from '../vendor/cobe.js';
 import { mountStill } from './stillglobe.js';
 
 const LOOK = {
-  dark: { dark: 1, diffuse: 1.3, mapBrightness: 7, baseColor: [0.34, 0.34, 0.34], glowColor: [0.13, 0.13, 0.13], ink: [1, 1, 1], alert: [1, 0.29, 0.24] },
-  light: { dark: 0, diffuse: 0.5, mapBrightness: 2.2, baseColor: [1, 1, 1], glowColor: [0.94, 0.94, 0.94], ink: [0.04, 0.04, 0.04], alert: [0.83, 0.13, 0.06] },
+  dark: { dark: 1, diffuse: 1.3, mapBrightness: 7, baseColor: [0.34, 0.34, 0.34], glowColor: [0.13, 0.13, 0.13], ink: [1, 1, 1], go: [1, 0.9, 0], alert: [1, 0.33, 0.08] },
+  light: { dark: 0, diffuse: 0.5, mapBrightness: 2.2, baseColor: [1, 1, 1], glowColor: [0.94, 0.94, 0.94], ink: [0.04, 0.04, 0.04], go: [0.04, 0.04, 0.04], alert: [0.77, 0.24, 0] },
 };
 const TILT = 0.42;
 const facing = (longitude) => Math.PI - ((longitude * Math.PI) / 180 - Math.PI / 2);
@@ -36,22 +36,23 @@ export function mountGlobe(host, { from, to }) {
   let dirty = true;
 
   const arcs = (now) => {
-    const { ink, alert } = LOOK[theme];
+    const { ink, go, alert } = LOOK[theme];
     const color = state === 'broken' ? alert : ink;
+    const moving = state === 'broken' ? alert : go; // yellow can't be seen on white, so the light theme stays black
     const path = { from: from.location, to: to.location };
     const faint = color.map((c) => (theme === 'dark' ? c * 0.45 : c + (1 - c) * 0.6));
     const list = [{ ...path, color: still.matches ? color : faint, progress: drawn }];
     if (drawn >= 1 && !still.matches) {
       const head = state === 'broken' ? 0.72 : ((now / 4200) % 1.25);
       const range = [Math.max(0, head - 0.22), Math.min(1, head)];
-      if (range[1] > range[0]) list.push({ ...path, color, progress: range });
+      if (range[1] > range[0]) list.push({ ...path, color: moving, progress: range });
     }
     return list;
   };
 
   const look = () => {
-    const { ink, alert, ...rest } = LOOK[theme];
-    const end = state === 'broken' || state === 'stopped' ? alert : ink;
+    const { ink, go, alert, ...rest } = LOOK[theme];
+    const end = state === 'broken' || state === 'stopped' ? alert : go;
     return { ...rest, markerColor: ink, arcColor: ink, markers: [{ location: from.location, size: 0.025, id: 'from' }, { location: to.location, size: 0.035, id: 'to', color: end }] };
   };
 
