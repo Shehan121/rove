@@ -395,13 +395,21 @@ Both plan errors carry a new `plan`, ready to approve, so the page doesn't have 
 }
 ```
 
+## Health
+
+`GET /health` says that the backend is running. The host uses it too. Reply, `200`:
+
+```json
+{ "status": "ok" }
+```
+
 ## Who may call it
 
-Browsers may call the backend from `https://shehan121.github.io`, the demo sites' addresses, and `http://localhost:4330` during development. Other addresses are refused. The list is a setting, because the final addresses aren't chosen yet.
+Browsers may call the backend from `https://shehan121.github.io`, the demo sites' addresses, and `http://localhost:4330` during development. The browser blocks other addresses, because the reply doesn’t allow them. The list is a setting, because the final addresses aren't chosen yet.
 
 ## Left for later issues
 
-- The language, host and address of the backend: #15 and #31
+- The address of the backend: #31
 - How many requests are too many: #30
 
 ## To approve
