@@ -1,8 +1,7 @@
 // A text field that suggests airports. Works with a mouse, touch, the keyboard and a screen reader.
 import { findAirport, searchAirports, label } from './airports.js';
+import { countryName } from './countries.js';
 
-const countries = new Intl.DisplayNames(['en'], { type: 'region' });
-export const countryName = (code) => { try { return countries.of(code); } catch { return code; } };
 
 export function airportField(input, getAirports, onPick) {
   const list = document.createElement('ul');

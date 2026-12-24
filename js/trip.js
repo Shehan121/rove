@@ -4,8 +4,8 @@ const at = (h, m) => h * 60 + m;
 const DAY = 1440;
 
 export const trip = {
-  from: { name: 'New York', code: 'JFK', city: 'New York', location: [40.64, -73.78] },
-  to: { name: 'Lisbon', code: 'LIS', city: 'Lisbon', location: [38.78, -9.14] },
+  from: { name: 'New York', code: 'JFK', city: 'New York', country: 'US', location: [40.64, -73.78] },
+  to: { name: 'Lisbon', code: 'LIS', city: 'Lisbon', country: 'PT', location: [38.78, -9.14] },
   stops: [
     { id: 'flight', kind: 'Flight', name: 'Northline 204', time: at(18, 5) },
     { id: 'transfer', kind: 'Transfer', name: 'Tejo Cars', time: at(18, 40) },

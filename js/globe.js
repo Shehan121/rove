@@ -1,11 +1,13 @@
 import createGlobe from '../vendor/cobe.js';
 import { angleBetween, midpoint } from './airports.js';
+import { toPlace, toScreen } from './sphere.js';
 import { mountStill } from './stillglobe.js';
 
 const LOOK = {
   dark: { dark: 1, diffuse: 1.3, mapBrightness: 7, baseColor: [0.34, 0.34, 0.34], glowColor: [0.13, 0.13, 0.13], ink: [1, 1, 1], go: [1, 0.9, 0], alert: [1, 0.33, 0.08], big: [1, 0.9, 0], small: [0.72, 0.63, 0] },
   light: { dark: 0, diffuse: 0.5, mapBrightness: 2.2, baseColor: [1, 1, 1], glowColor: [0.94, 0.94, 0.94], ink: [0.04, 0.04, 0.04], go: [0.04, 0.04, 0.04], alert: [0.77, 0.24, 0], big: [0.86, 0.6, 0], small: [0.92, 0.74, 0.25] },
 };
+const SURFACE = 0.8;
 const RADIUS = 0.81; // where COBE draws markers: the globe is 0.8 of the box, plus their height
 const ZOOM = [1, 5];
 const clamp = (n, [low, high]) => Math.min(high, Math.max(low, n));
@@ -30,7 +32,7 @@ function viewOf({ from, to }) {
   return { phi: facing(lon), theta: clamp(lat * HALF * lean, [-1.3, 1.3]), scale };
 }
 
-/** Draws the dotted globe, the flight and the airports. `onPoint` and `onPick` report the airport under the pointer. */
+/** Draws the dotted globe, the flight and the airports. `onPoint` reports the airport under the pointer; `onPick` reports everything `lookAt` finds under a click. */
 export function mountGlobe(host, first, { onPoint = () => {}, onPick = () => {}, onMove = () => {} } = {}) {
   if (!canDraw()) return mountStill(host, first);
   const canvas = host.querySelector('canvas');
@@ -77,15 +79,8 @@ export function mountGlobe(host, first, { onPoint = () => {}, onPick = () => {},
     };
   };
 
-  /** Where a place is on the page, as shares of the box. Matches COBE's own projection. */
-  const project = ([lat, lon]) => {
-    const a = lat * HALF, b = lon * HALF - Math.PI;
-    const p = [-Math.cos(a) * Math.cos(b), Math.sin(a), Math.cos(a) * Math.sin(b)];
-    const x = Math.cos(view.now) * p[0] + Math.sin(view.now) * p[2];
-    const z = Math.cos(view.now) * p[2] - Math.sin(view.now) * p[0];
-    const reach = RADIUS * view.scale;
-    return { x: (x * reach + 1) / 2, y: (1 - (Math.cos(view.theta) * p[1] - Math.sin(view.theta) * z) * reach) / 2, front: Math.sin(view.theta) * p[1] + Math.cos(view.theta) * z > 0.02 };
-  };
+  const angles = () => ({ phi: view.now, theta: view.theta });
+  const project = (location) => toScreen(location, angles(), RADIUS * view.scale);
   view.now = view.phi;
 
   const size = () => host.clientWidth;
@@ -135,19 +130,26 @@ export function mountGlobe(host, first, { onPoint = () => {}, onPick = () => {},
     wake();
   };
 
-  /** The nearest visible airport to a point on the screen. */
-  const airportAt = (event, reach) => {
-    if (!exploring) return null;
+  /**
+   * What is under the pointer: the nearest airport, how far off it is in pixels, and the place itself.
+   * On the whole globe a dot has to be hit exactly, and by finger only big airports count, so most clicks find a country.
+   */
+  const lookAt = (event) => {
+    if (!exploring) return {};
+    const mouse = event.pointerType === 'mouse', close = view.scale > 1.6;
+    const reach = close ? (mouse ? 12 : 24) : (mouse ? 6 : 10);
     const box = host.getBoundingClientRect();
     const px = event.clientX - box.left, py = event.clientY - box.top;
-    let best = null, least = reach;
-    for (const airport of airports) {
-      const p = project(airport.location);
+    let airport = null, gap = reach;
+    for (const one of airports) {
+      if (!mouse && !close && !one.big) continue;
+      const p = project(one.location);
       if (!p.front) continue;
-      const gap = Math.hypot(p.x * box.width - px, p.y * box.height - py) - (airport.big ? 2 : 0);
-      if (gap < least) { least = gap; best = airport; }
+      const far = Math.hypot(p.x * box.width - px, p.y * box.height - py) - (one.big ? 2 : 0);
+      if (far < gap) { gap = far; airport = one; }
     }
-    return best;
+    const place = toPlace({ x: px / box.width, y: py / box.height }, angles(), SURFACE * view.scale);
+    return { airport, gap, place, degrees: ((mouse ? 12 : 24) * 2) / (box.width * SURFACE * view.scale) / HALF };
   };
 
   const pointers = new Map();
@@ -162,7 +164,7 @@ export function mountGlobe(host, first, { onPoint = () => {}, onPick = () => {},
   });
   host.addEventListener('pointermove', (event) => {
     if (!pointers.has(event.pointerId)) {
-      if (event.pointerType === 'mouse' && !event.target.closest('.pin')) onPoint(airportAt(event, 12));
+      if (event.pointerType === 'mouse' && !event.target.closest('.pin')) onPoint(lookAt(event).airport ?? null);
       return;
     }
     pointers.set(event.pointerId, event);
@@ -187,7 +189,7 @@ export function mountGlobe(host, first, { onPoint = () => {}, onPick = () => {},
   for (const end of ['pointerup', 'pointercancel']) {
     host.addEventListener(end, (event) => {
       if (!pointers.delete(event.pointerId)) return;
-      if (end === 'pointerup' && !start.moved && !pointers.size) onPick(airportAt(event, event.pointerType === 'mouse' ? 12 : 26));
+      if (end === 'pointerup' && !start.moved && !pointers.size && exploring) onPick(lookAt(event));
       if (pointers.size) { const [left] = pointers.values(); start = { x: left.clientX, y: left.clientY, phi: target.phi, theta: target.theta, moved: true }; }
       else if (!exploring) { held = false; aim(viewOf(route)); } // drift back so the route stays in view
     });
@@ -225,7 +227,8 @@ export function mountGlobe(host, first, { onPoint = () => {}, onPick = () => {},
       aim(viewOf(route));
       refresh();
     },
-    watch(airport) { watched = airport; refresh(); },
+    /** Follows a place across the screen. The globe stops swaying meanwhile, so an open card keeps still. */
+    watch(place) { watched = place; if (place) held = true; refresh(); },
     zoom,
   };
 }

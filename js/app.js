@@ -6,7 +6,9 @@ import { showTicket } from './ticket.js';
 import { createDots } from './dots.js';
 import { mountGlobe } from './globe.js';
 import { readAirports, findAirport, distanceKm, label } from './airports.js';
-import { airportField, countryName } from './combobox.js';
+import { airportField } from './combobox.js';
+import { countryAt, countryName, readCountries } from './countries.js';
+import { dotPicture } from './picture.js';
 
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
@@ -20,13 +22,15 @@ createDots($('wordmark'), 'ROVE');
 for (const digit of document.querySelectorAll('[data-dots]')) createDots(digit, digit.dataset.dots);
 const clock = createDots($('clock'), formatTime(flight.time));
 let globe;
-try { globe = mountGlobe($('globe'), trip, { onPoint: showTip, onPick: showPin, onMove: movePin }); } catch (error) { console.error('The globe could not start', error); }
+try { globe = mountGlobe($('globe'), trip, { onPoint: showTip, onPick: pick, onMove: movePin }); } catch (error) { console.error('The globe could not start', error); }
 
 const demoRoute = { from: trip.from, to: trip.to };
-let airports = [trip.from, trip.to].map((a) => ({ ...a, country: a.code === 'JFK' ? 'US' : 'PT', name: a.city, key: a.city.toLowerCase(), cityKey: a.city.toLowerCase(), big: true }));
+let airports = [trip.from, trip.to].map((a) => ({ ...a, name: a.city, key: a.city.toLowerCase(), cityKey: a.city.toLowerCase(), big: true }));
 let route = demoRoute; // what the globe shows
 
-let picked = null; // the airport whose card is open
+let picked = null; // the airport or country whose card is open
+let land = null; // which country each part of the map is in
+let best = null; // what each country is best for, with its picture
 let follow = null; // the element that moves with the globe
 
 let run = 0; // cancels an older sequence when a newer one starts
@@ -109,8 +113,9 @@ function setRoute(next) {
   document.querySelector('.place-to').textContent = next.to.city;
   $('map').setAttribute('aria-label', `A dotted globe showing the flight from ${next.from.city} to ${next.to.city}.`);
   const km = `${distanceKm(next.from.location, next.to.location).toLocaleString('en-GB')} km.`;
-  if (next.from.code === trip.from.code && next.to.code === trip.to.code) $('route-note').replaceChildren(`${km} One way, with one hotel night.`);
-  else $('route-note').replaceChildren(`${km} You can explore any route, but this demo only books New York to Lisbon. `, button('Use that route', () => fillRoute(demoRoute), 'link'));
+  const tip = best?.countries[next.to.country] ? ` ${countryName(next.to.country)} is best for ${best.countries[next.to.country][1]}.` : '';
+  if (next.from.code === trip.from.code && next.to.code === trip.to.code) $('route-note').replaceChildren(`${km} One way, with one hotel night.${tip}`);
+  else $('route-note').replaceChildren(`${km}${tip} You can explore any route, but this demo only books New York to Lisbon. `, button('Use that route', () => fillRoute(demoRoute), 'link'));
 }
 
 /** Reads the two fields and draws the route once both are airports. */
@@ -141,12 +146,26 @@ function showTip(airport) {
   globe.watch(airport);
 }
 
+/** Opens a card for what was clicked. The country under the pointer wins over an airport across the border. */
+function pick({ airport, gap, place, degrees }) {
+  const country = land && place ? countryAt(place, land) ?? (airport ? null : countryAt(place, land, degrees)) : null;
+  if (airport && (!country || country === airport.country || gap < 4)) showPin(airport);
+  else showPin(country && best?.countries[country] ? { country, location: place } : null);
+}
+
+const pictureOf = (country, width) => dotPicture(best.pictures[best.countries[country][0]], best.size, width);
+const bestFor = (country) => el('p', 'pin-best', el('span', '', 'Best for '), best.countries[country][1]);
+
+/** Shows the card for an airport, or a smaller one for a country without `code`. Null closes it. */
 function showPin(airport) {
   picked = airport;
   const pin = $('pin');
   pin.hidden = !airport;
   globe?.watch(airport);
   if (!airport) return;
+  const known = Boolean(best?.countries[airport.country]);
+  pin.classList.toggle('small', !airport.code);
+  pin.setAttribute('aria-label', airport.code ? 'Chosen airport' : 'Chosen country');
   $('tip').hidden = true;
   follow = pin;
   const choose = (end) => () => {
@@ -156,8 +175,14 @@ function showPin(airport) {
     readRoute();
     $(end).focus({ preventScroll: true });
   };
+  if (!airport.code) {
+    pin.replaceChildren(pictureOf(airport.country, 96), el('p', 'pin-city', countryName(airport.country)), bestFor(airport.country));
+    return;
+  }
+  const title = el('div', '', el('p', 'pin-code', airport.code), el('p', 'pin-city', `${airport.city}, ${countryName(airport.country)}`));
   pin.replaceChildren(
-    el('p', 'pin-code', airport.code), el('p', 'pin-city', `${airport.city}, ${countryName(airport.country)}`), el('p', 'pin-name', airport.name),
+    el('div', 'pin-top', ...(known ? [pictureOf(airport.country, 72)] : []), title),
+    el('p', 'pin-name', airport.name), ...(known ? [bestFor(airport.country)] : []),
     el('div', 'pin-actions', button('Fly from', choose('from')), button('Fly to', choose('to'), 'main')),
   );
 }
@@ -166,7 +191,7 @@ function movePin({ x, y, front }) {
   if (node.hidden) return;
   const box = $('globe').getBoundingClientRect();
   node.style.visibility = front ? 'visible' : 'hidden';
-  // Keep the whole card on the screen, whatever its airport does.
+  // Keep the whole card on the screen, whatever its place does.
   const half = node.offsetWidth / 2 + 12;
   const left = Math.min(innerWidth - half, Math.max(half, box.left + x * box.width)) - box.left;
   const below = box.top + y * box.height < node.offsetHeight + 80;
@@ -175,6 +200,7 @@ function movePin({ x, y, front }) {
   node.style.top = `${y * box.height}px`;
 }
 
+$('pin').addEventListener('click', () => { if (picked && !picked.code) showPin(null); }); // the small card has no buttons, so a tap closes it
 $('closer').addEventListener('click', () => globe?.zoom(1.5));
 $('wider').addEventListener('click', () => globe?.zoom(1 / 1.5));
 addEventListener('keydown', (event) => { if (event.key === 'Escape' && picked) showPin(null); });
@@ -186,8 +212,19 @@ async function loadAirports() {
     airports = readAirports(await reply.json());
   } catch (error) { console.warn('The airport list could not load, so only the demo route is offered', error); return; }
   globe?.setAirports(airports);
-  $('tools-text').textContent = `${airports.length.toLocaleString('en-GB')} airports. Turn the globe and pick one.`;
+  $('tools-text').textContent = `${airports.length.toLocaleString('en-GB')} airports. Turn the globe and pick a place.`;
   $('tools').hidden = $('globe').classList.contains('flat');
+}
+
+async function loadCountries() {
+  try {
+    const replies = await Promise.all(['assets/countries.txt', 'assets/best-for.json'].map((file) => fetch(file)));
+    if (!replies.every((reply) => reply.ok)) throw new Error('A file is missing');
+    const [map, facts] = [await replies[0].text(), await replies[1].json()];
+    land = readCountries(map);
+    best = facts;
+  } catch (error) { console.warn('The country pictures could not load, so clicks only find airports', error); return; }
+  setRoute(route);
 }
 
 const FIELDS = ['from', 'to', 'day', 'budget'];
@@ -389,9 +426,11 @@ function setTheme(theme) {
   $('theme').setAttribute('aria-label', `Switch to the ${theme === 'dark' ? 'light' : 'dark'} theme`);
   document.querySelector('meta[name=theme-color]').content = theme === 'dark' ? '#000000' : '#ffffff';
   globe?.setTheme(theme);
+  $('pin').querySelector('.picture')?.redraw();
 }
 $('theme').addEventListener('click', () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'));
 
 setTheme('dark');
 start();
 loadAirports();
+loadCountries();

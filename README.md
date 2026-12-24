@@ -20,6 +20,7 @@ Live prototype: https://shehan121.github.io/rove/
 |---|---|
 | `index.html`, `assets/`, `css/`, `js/`, `vendor/` | The frontend. A push to `main` publishes these to the live prototype. |
 | `js/airports.js`, `assets/airports.json` | Airport search and distances, and the 4,134 airports with scheduled flights |
+| `js/countries.js`, `assets/countries.txt`, `assets/best-for.json` | Which country a place is in, and what each one is best for. Edit the captions in `tools/best-for.txt`. |
 | `js/trip.js` | The sample trip and the repair rules, separate from the page code |
 | `backend/` | Backend code goes here. It is never published to the live prototype. |
 | `test/` | Tests, run before each publish |
@@ -39,4 +40,4 @@ The travel sites in the demo will be fictional.
 
 Being built for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/), following the [Open Agentic Web specification](https://github.com/cognizant-ai-labs/agentic-web).
 
-The globe is [COBE](https://github.com/shuding/cobe) by Shu Ding, used under the [MIT License](vendor/cobe.LICENSE.txt). The airports come from [OurAirports](https://ourairports.com/data/), which is public domain; `tools/build-airports.py` rebuilds the list. The fonts are [Geist Pixel](vendor/fonts/geist-pixel.LICENSE.txt) by Vercel and basement.studio, and [Departure Mono](vendor/fonts/departure-mono.LICENSE.txt) by Helena Zhang, both under the SIL Open Font License.
+The globe is [COBE](https://github.com/shuding/cobe) by Shu Ding, used under the [MIT License](vendor/cobe.LICENSE.txt). The airports come from [OurAirports](https://ourairports.com/data/), which is public domain; `tools/build-airports.py` rebuilds the list. The country map comes from [Natural Earth](https://www.naturalearthdata.com/), also public domain. Most country pictures are [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, turned into dots and used under the [Apache License 2.0](vendor/noto-emoji.LICENSE.txt); the rest, in `tools/pictures/`, are our own. The fonts are [Geist Pixel](vendor/fonts/geist-pixel.LICENSE.txt) by Vercel and basement.studio, and [Departure Mono](vendor/fonts/departure-mono.LICENSE.txt) by Helena Zhang, both under the SIL Open Font License.
