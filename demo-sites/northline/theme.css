@@ -1,0 +1,13 @@
+/* Northline: a cool, plain airline. */
+:root{
+  --bg:#f4f7ff;--card:#fff;--ink:#0b1741;--soft:#4c5779;--line:#d5def4;
+  --accent:#0a2fbf;--on-accent:#fff;--radius:4px;
+  --head:"Helvetica Neue",Helvetica,Arial,sans-serif;--body:"Helvetica Neue",Helvetica,Arial,sans-serif;
+}
+.brand{color:var(--accent);letter-spacing:-.03em;font-size:26px}
+@media (min-width:761px){.hero{grid-template-columns:1fr 1.05fr}}
+.arrival{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 32px;margin-bottom:16px;padding:22px 30px;background:var(--accent);color:var(--on-accent);border-radius:var(--radius)}
+.time{font-size:44px;line-height:1.1;font-variant-numeric:tabular-nums}
+#planned{font-size:26px;text-decoration:line-through}
+#next-day{font-size:17px}
+@media (max-width:760px){.arrival{padding:20px 22px}}
