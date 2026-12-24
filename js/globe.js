@@ -39,7 +39,7 @@ export function mountGlobe(host, { from, to }) {
 
   const look = () => {
     const { ink, alert, ...rest } = LOOK[theme];
-    const end = state === 'broken' ? alert : ink;
+    const end = state === 'broken' || state === 'stopped' ? alert : ink;
     return { ...rest, markerColor: ink, arcColor: ink, markers: [{ location: from.location, size: 0.025, id: 'from' }, { location: to.location, size: 0.035, id: 'to', color: end }] };
   };
 

@@ -1,4 +1,5 @@
 import { trip, planRepairs, formatTime, isNextDay } from './trip.js';
+import { chooseSites, offers } from './trust.js';
 import { createDots } from './dots.js';
 import { mountGlobe } from './globe.js';
 
@@ -50,16 +51,93 @@ const holdFocus = () => $('headline').focus({ preventScroll: true });
 const replaceRow = (stop, options) => $(`stop-${stop.id}`).replaceWith(row(stop, options));
 const stopFor = (fix) => trip.stops.find((s) => s.id === fix.id);
 
+const choices = chooseSites(offers);
+const total = choices.reduce((sum, c) => sum + c.site.quote, 0);
+const price = (n) => (n ? `€${n}` : 'Free');
+const VERDICTS = { clear: 'Clear', caution: 'Caution', stop: 'Stopped' };
+
+/** Draws one site: four dots, one per check, and the evidence behind them. */
+function siteRow(site, report, { shown = report ? 4 : 0, replaced } = {}) {
+  const meter = el('span', 'meter');
+  meter.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 4; i++) meter.append(el('i', i < shown ? (report.checks[i].passed ? 'pass' : 'fail') : ''));
+  const name = el('span', 'name');
+  if (replaced) name.append(el('span', 'sr', 'instead of '), el('s', '', replaced), ' ');
+  name.append(site.name);
+  const done = report && shown === 4;
+  const node = el('li', `stop ${done && report.verdict === 'stop' ? 'hit' : ''} ${replaced ? 'changed' : ''}`, el('span', 'kind', site.kind), name, el('span', 'time', meter, el('span', 'price', price(site.quote))));
+  node.id = `stop-${site.id}`;
+  if (done) {
+    const list = el('ul', '');
+    for (const c of report.checks) list.append(el('li', c.passed ? '' : 'failed', el('b', '', `${c.label}: ${c.passed ? 'passed' : 'failed'}. `), c.evidence));
+    node.append(el('details', 'note', el('summary', '', `${VERDICTS[report.verdict]}, ${report.passed} of 4 checks passed`), list));
+  } else {
+    node.append(el('span', 'note', report ? 'Checking' : 'Not checked yet'));
+  }
+  return node;
+}
+const replaceSite = (site, ...rest) => $(`stop-${site.id}`).replaceWith(siteRow(site, ...rest));
+
+function start() {
+  run++;
+  setState('calm');
+  setArrival(flight.time);
+  say('Your trip is ready to check.', 'Rove inspects every site before it sees your details.');
+  $('stops').replaceChildren(...choices.map((c) => siteRow(c.stopped[0]?.site ?? c.site)));
+  $('actions').replaceChildren(button('Check these sites', check, 'main'));
+}
+
+async function check() {
+  const id = ++run;
+  $('actions').replaceChildren();
+  holdFocus();
+  say('Checking each site.', 'Nothing about you has been shared.');
+  const scan = async (site, report, options) => {
+    for (let shown = 0; shown <= 4; shown++) {
+      replaceSite(site, report, { ...options, shown });
+      await pause(shown === 4 ? 260 : 170);
+      if (id !== run) return false;
+    }
+    return true;
+  };
+  for (const { site, report, stopped } of choices) {
+    for (const bad of stopped) {
+      if (!(await scan(bad.site, bad.report))) return;
+      setState('stopped');
+      say(`${bad.site.name} was stopped.`, 'It failed the checks and never saw your details. Rove is trying the next hotel.');
+      await pause(1900);
+      if (id !== run) return;
+      setState('calm');
+    }
+    if (!(await scan(site, report, { replaced: stopped[0]?.site.name }))) return;
+  }
+  offer();
+}
+
+function offer() {
+  const { site, stopped: [bad] } = choices.find((c) => c.stopped.length);
+  say('One site didn’t pass.', `Rove found ${site.name} instead. It’s €${bad.site.checkout - site.quote} cheaper than ${bad.site.name}’s real checkout price.`);
+  const evidence = button('Why it was stopped', () => {
+    replaceSite(bad.site, bad.report);
+    const row = $(`stop-${bad.site.id}`);
+    row.querySelector('details').open = true;
+    evidence.replaceWith(back);
+    row.querySelector('summary').focus();
+  });
+  const back = button(`Back to ${site.name}`, () => { replaceSite(site, choices.find((c) => c.site === site).report, { replaced: bad.site.name }); back.replaceWith(evidence); evidence.focus(); });
+  $('actions').replaceChildren(button(`Book the trip for €${total}`, () => { calm(); holdFocus(); }, 'main'), evidence, el('span', 'label', 'Checks can catch warning signs, but can’t prove that a site is honest.'));
+}
+
 function calm() {
   run++;
   setState('calm');
   setArrival(flight.time);
-  say('Everything is on time.', 'Four bookings, one trip. Try a delay to see what Rove does.');
+  say('Booked, and on time.', 'Four bookings, one trip. Try a delay to see what Rove does.');
   $('stops').replaceChildren(...trip.stops.map((s) => row(s)));
   $('actions').replaceChildren(el('span', 'label', 'Delay the flight by'), ...[60, 180, 360].map((d) => button(hours(d), () => delay(d))));
 }
 
-function restart() { calm(); holdFocus(); }
+function restart() { start(); holdFocus(); }
 
 async function delay(minutes) {
   const id = ++run;
@@ -124,4 +202,4 @@ function setTheme(theme) {
 $('theme').addEventListener('click', () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'));
 
 setTheme('dark');
-calm();
+start();
