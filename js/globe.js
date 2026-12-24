@@ -225,7 +225,7 @@ export function mountGlobe(host, first, { onPoint = () => {}, onPick = () => {},
     wake();
   }
 
-  new ResizeObserver(() => { globe.update({ width: size(), height: size() }); dirty = true; wake(); }).observe(host);
+  new ResizeObserver(() => { if (!host.offsetWidth) return; globe.update({ width: size(), height: size() }); dirty = true; wake(); }).observe(host);
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) wake(); }).observe(host);
   still.addEventListener('change', () => { drawn = 1; dirty = true; wake(); });
   requestAnimationFrame(() => host.classList.add('ready'));

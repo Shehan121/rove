@@ -29,7 +29,7 @@ a:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:
 [data-state=broken] #clock circle.on{fill:var(--alert)}
 .wordmark circle:not(.on){fill:none}
 
-.stage{min-height:calc(100svh - 92px);display:grid;grid-template-columns:minmax(360px,460px) 1fr;grid-template-rows:1fr auto;align-items:start;gap:clamp(24px,5vw,96px);
+.stage{overflow:clip;display:grid;grid-template-columns:minmax(360px,460px) 1fr;grid-template-rows:1fr auto;align-items:start;gap:clamp(24px,5vw,96px);
   padding:0 clamp(20px,4vw,64px);position:relative}
 .trip{grid-area:1/1;position:relative;z-index:1;padding:clamp(0px,3.5svh,48px) 0 12px}
 .globe{grid-area:1/2/3/3;justify-self:center;position:relative;width:min(66vw,104svh,1080px);margin:-13svh -4vw;aspect-ratio:1;cursor:grab;touch-action:pan-y}
@@ -91,7 +91,7 @@ a:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:
 .status{min-height:104px;padding-bottom:18px}
 .trip:focus,.how:focus{outline:none}
 [data-step=plan] :is(.arrival,.stops,#actions,.route),[data-step]:not([data-step=plan]) .ask{display:none}
-[data-step=plan] .status{padding-top:clamp(0px,7svh,72px)}
+[data-step=plan] .status{padding-top:clamp(0px,2svh,24px);min-height:0}
 [data-step=plan] h2#headline{font-size:clamp(38px,4vw,56px);line-height:1}
 [data-step=plan] #detail{margin-top:14px}
 
@@ -128,6 +128,24 @@ a:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:
 .calendar .off[aria-current=date]{border-color:var(--field)}
 .field [aria-invalid]{border-color:var(--alert)}
 .field :is(input,.date):focus-visible,.field .date[aria-expanded=true]{outline:2px solid transparent;border-color:var(--new);box-shadow:0 2px 0 var(--new);caret-color:var(--new)}
+.wish label{display:block;margin-bottom:8px}
+[data-step]:not([data-step=plan]) .wish{display:none}
+.wish div{display:flex;align-items:flex-end;gap:6px;padding:5px;border:1px solid var(--field);border-radius:27px;background:var(--bg)}
+.wish div:focus-within{border-color:var(--new);box-shadow:0 0 0 1px var(--new)}
+.wish textarea{flex:1;min-width:0;height:42px;max-height:112px;field-sizing:content;resize:none;padding:10px 8px 8px 15px;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;line-height:1.35;font-feature-settings:inherit;caret-color:var(--new);outline:none}
+@supports (field-sizing:content){.wish textarea{height:auto;min-height:42px}}
+.wish textarea::placeholder{color:var(--field);opacity:1}
+.wish button{flex:none;min-height:44px;padding:0 18px}
+.wish .or{margin:16px 0 8px;color:var(--soft);font-size:15px;max-width:none}
+/* The first screen fits without scrolling. */
+@media (min-width:861px){
+  [data-step=plan] .trip{padding-top:0}
+  [data-step=plan] .status{padding:0 0 14px}
+  [data-step=plan] h2#headline{font-size:clamp(36px,min(4vw,6svh),56px)}
+  [data-step=plan] #detail{margin-top:8px}
+  [data-step=plan] .field{padding:3px 0}
+  [data-step=plan] .ask .actions{padding-top:12px;margin-top:0}
+}
 .error{grid-column:2;color:var(--alert);font-size:14px}
 .error:not(:empty){padding:6px 0 2px}
 
@@ -193,10 +211,24 @@ button.quiet{min-height:44px;padding:0 16px;font-size:14px}
 #agent-address{font:14px/1.6 var(--mono);color:var(--ink);overflow-wrap:anywhere}
 .agents-only{padding-bottom:20px;color:var(--soft);font-size:15px;display:grid;gap:10px}
 .agents-only a{color:var(--ink)}
-.agent>.label{color:var(--soft);font-size:14px;margin-top:20px}
-#assistant-status{margin-top:24px;font-size:15px}
+.dot{position:fixed;z-index:20;right:clamp(16px,2vw,28px);bottom:clamp(16px,2vw,28px);width:72px;height:72px;padding:0;border:1px solid var(--field);border-radius:50%;background:var(--bg);cursor:pointer;box-shadow:0 10px 30px rgb(0 0 0/.35);transition:scale .25s var(--ease),border-color .25s}
+.dot:hover,.dot[aria-expanded=true]{border-color:var(--new)}
+.dot:hover{scale:1.08}
+.dot canvas{display:block;width:100%;height:100%;border-radius:50%}
+.chat{position:fixed;z-index:19;right:clamp(16px,2vw,28px);bottom:112px;width:350px;height:min(500px,calc(100dvh - 136px));display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--field);border-radius:20px;box-shadow:0 24px 70px rgb(0 0 0/.45);overflow:hidden;animation:chat-in .3s var(--ease)}
+.chat[hidden]{display:none}
+.chat:focus{outline:none}
+@keyframes chat-in{from{opacity:0;translate:0 16px;scale:.97}}
+.chat>header{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;padding:12px 12px 12px 20px;border-bottom:1px solid var(--line)}
+.chat h2{font-size:20px;line-height:1.2;margin:0;font-weight:400}
+.chat #assistant-status{grid-row:2;font-size:14px;line-height:1.35;color:var(--soft)}
+#agent-close{grid-area:1/2/3/3;min-height:44px;min-width:44px}
+.chat .fine{padding:8px 20px 12px;font-size:12.5px;line-height:1.4;color:var(--soft);border-top:1px solid var(--line)}
+.watch{padding:12px 20px 0}
+.watch[hidden]{display:none}
+.watch button{width:100%}
 /* The chat comes from runtime/, which stays unchanged. These rules only give it Rove's look. */
-#agent-app{margin-top:12px;max-width:820px;--ns-font:inherit;--ns-bg:var(--bg);--ns-fg:var(--ink);--ns-primary:var(--new);--ns-accent:var(--new);--ns-user-fg:var(--bg);--ns-border:var(--line);--ns-panelbg:var(--bg);--ns-msgbg:var(--unlit);--ns-muted:var(--soft)}
+#agent-app{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 20px;--ns-font:inherit;--ns-bg:var(--bg);--ns-fg:var(--ink);--ns-primary:var(--new);--ns-accent:var(--new);--ns-user-fg:var(--bg);--ns-border:var(--line);--ns-panelbg:var(--bg);--ns-msgbg:var(--unlit);--ns-muted:var(--soft)}
 #agent-app,#agent-app .ns-composed-app,#agent-app .ns-chat{font-family:inherit;background:var(--bg)}
 #agent-app :is(button,input,select){font-family:inherit;font-feature-settings:inherit;font-weight:400;min-height:44px;font-size:15px}
 #agent-app :is(input,select){background:var(--bg);color:var(--ink);border-color:var(--field)}
@@ -204,20 +236,19 @@ button.quiet{min-height:44px;padding:0 16px;font-size:14px}
 #agent-app :is(.ns-inputbar,.ns-settings-body) button:not(.ghost,#ns-newchat){color:var(--bg);border-radius:99px;padding:0 20px}
 #agent-app :is(.ghost,#ns-newchat){border-radius:99px}
 #agent-app b,#agent-app strong,#agent-app .ns-in-use,#agent-app .ns-key-help a,#agent-app .ns-key-providers a{font-weight:400}
-#agent-app .ns-header{border-bottom:1px solid var(--line);padding:8px 0;min-height:52px}
-#agent-app .ns-header h1,#agent-app .ns-brand{font-weight:400;font-size:18px}
-#agent-app .ns-llmbadge{background:none;border:1px solid var(--field);color:var(--ink);font-weight:400;font-size:13px;padding:3px 10px}
-#agent-app :is(.ns-devtoggle,.ns-action-status,.ns-breadcrumb),#agent-app [data-ns-slot="agents"]{display:none!important}
-#agent-app .ns-msg{font-size:16px;line-height:1.45;overflow-wrap:break-word}
+#agent-app .ns-action-status,#agent-app :is([data-ns-slot="agents"],[data-ns-slot="header"]){display:none!important}
+#agent-app .ns-msg{font-size:15px;line-height:1.45;overflow-wrap:break-word}
 #agent-app :is(.ns-settings,.ns-settings-body,.ns-settings-body p,.ns-settings-body label,.ns-key-help,.ns-hint,.ns-in-use){font-size:14px;line-height:1.5}
-#agent-app .ns-llmbadge{white-space:normal;overflow-wrap:anywhere;border-radius:12px}
 #agent-app #ns-profile-hint{color:var(--soft)!important}
 #agent-app .ns-settings-body small{font-size:13px}
 #agent-app .ns-settings summary{min-height:44px;display:flex;align-items:center;padding:6px 0;font-size:15px}
 #agent-app .ns-settings-body{padding-inline:0}
 #agent-app.ns-composed-app [data-ns-slot="chat"]{height:auto}
-#agent-app .ns-chat{min-height:0}
-#agent-app.ready.ns-composed-app [data-ns-slot="chat"]{height:480px}
+#agent-app .ns-chat{min-height:0;border:0;border-radius:0}
+#agent-app .ns-msgs{padding-inline:0}
+#agent-app .ns-inputbar{padding-inline:0}
+#agent-app.ready{display:flex;flex-direction:column}
+#agent-app.ready.ns-composed-app [data-ns-slot="chat"]{flex:1 0 260px;height:0}
 .debate{position:relative;margin-top:clamp(36px,5vw,56px)}
 .debate canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .saying{--x:50%;position:relative;min-height:112px;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:18px;width:min(100%,560px);left:clamp(0px,calc(var(--x) - 280px),calc(100% - min(100%,560px)));text-align:center;transition:left .35s var(--ease)}
@@ -290,19 +321,16 @@ button.quiet{min-height:44px;padding:0 16px;font-size:14px}
 
 @media (max-width:860px){
   .top{padding-block:20px}
-  .stage{display:block}
   .globe{--w:min(116vw,540px);justify-self:normal;width:var(--w);left:50%;margin:-40px 0 -28px calc(var(--w)/-2)}
   .trip{padding-top:0}
   .arrival{margin:12px 0 20px}
   .arrival svg{max-width:300px}
   .actions button{flex:1 0 auto}
   nav a{font-size:14px}
-  .steps{grid-template-columns:1fr 1fr}
   .tools span{padding-left:0}
   .calendar{position:static;grid-column:1/-1;margin:10px 0 6px;box-shadow:none}
   .tools{justify-content:space-between;padding:0 0 18px}
   .trip{padding-top:0}
-  .digit svg{height:64px;margin-bottom:16px}
   [data-step=plan] .status{padding-top:0}
   .stop{grid-template-columns:68px 1fr auto;column-gap:8px}
   .stop .kind,.stop .time,.stop .time s{font-size:13px;line-height:23px}
@@ -312,7 +340,6 @@ button.quiet{min-height:44px;padding:0 16px;font-size:14px}
 
 @media (max-width:860px){.places{grid-template-columns:1fr 1fr}.behind{grid-template-columns:1fr}}
 @media (max-width:560px){nav{gap:12px}.places .verdict{flex-wrap:wrap}.out .verdict .link{justify-content:flex-start}.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-20px;padding:4px 20px}.chips button{flex:none}.places li{padding:14px}.places h3{font-size:17px}.agents b{font-size:16px}.saying{min-height:124px}}
-@media (max-width:560px){.steps,.truth{grid-template-columns:1fr}.steps li{display:grid;grid-template-columns:64px 1fr;column-gap:12px}.digit{grid-row:1/3}}
 @media print{
   body:has(dialog[open])>:not(dialog){display:none}
   html,body{background:#fff}
@@ -320,3 +347,139 @@ button.quiet{min-height:44px;padding:0 16px;font-size:14px}
   [data-theme=light] .ticket{--faint:#444}
   .ticket .actions,.ticket::backdrop{display:none}
 }
+@media (min-width:861px){.tools{margin-right:84px}}
+@media (min-width:861px) and (max-width:1099px){.tools{margin-right:140px}}
+@media (min-width:1100px){body.chatting #huddle{grid-template-columns:1fr;padding-right:calc(350px + clamp(44px,5vw,76px))}body.chatting #huddle .asking{display:none}body.chatting .tools span{display:none}body.chatting .tools{margin-right:390px}}
+@media (min-width:1280px){body.chatting .globe{width:min(calc(100vw - 930px),88svh);justify-self:start;margin:2svh 0}}
+@media (max-width:560px){.dot{width:58px;height:58px}.chat{inset:0;width:auto;height:100dvh;border:0;border-radius:0}html:has(body.chatting){overflow:hidden}body.chatting .dot{display:none}}
+@media print{.dot,.chat{display:none!important}}
+
+/* The evidence opens over the list, so the page keeps its height. */
+.stop{position:relative}
+.stop details[open] ul{position:absolute;z-index:4;left:calc(100% + 16px);bottom:0;width:340px;max-height:46svh;overflow:auto;margin:0;padding:14px 16px;background:var(--bg);border:1px solid var(--field);border-radius:14px;box-shadow:0 18px 40px rgb(0 0 0/.35)}
+/* Pages: each fills one screen, and one scroll moves one page. A page taller than a very small window can still be read to its end. */
+html{scroll-snap-type:y mandatory}
+[data-name]{--top:78px;min-height:100svh;scroll-snap-align:start;scroll-snap-stop:always;padding-top:var(--top)!important}
+.top{position:fixed;inset:0 0 auto;z-index:15;height:78px}
+[data-page]:not([data-page=trip]) .top{background:var(--bg)}
+nav a[aria-current]{color:var(--ink);text-decoration:underline;text-underline-offset:8px}
+.wordmark a{display:block;padding:10px 0}
+.top{padding-block:16px}
+.stage{row-gap:0}
+.stage .foot{padding:8px 0 16px}
+.how{border:0;padding:8px clamp(20px,4vw,64px) 24px;align-content:center}
+#demo{display:none}
+.huddle{display:grid;grid-template-columns:minmax(270px,360px) minmax(0,1fr);column-gap:clamp(32px,5vw,88px);align-items:center}
+.asking .lead{font-size:16px;margin-top:12px}
+.question{margin-top:18px}
+.chips{gap:6px}
+.chips button{padding:0 13px;font-size:13.5px}
+.debate{margin:0}
+.saying{min-height:104px}
+.agents li{padding-top:clamp(70px,min(12vw,23svh),190px)}
+.places{gap:clamp(8px,1vw,16px)}
+.places li{padding:14px}
+.places .cost{margin:8px 0 10px}
+.behind{grid-template-columns:1fr;margin-top:8px;position:relative}
+.behind .pop{position:absolute;z-index:6;left:0;bottom:calc(100% + 6px);width:min(500px,calc(100vw - 40px));max-height:min(420px,56svh);overflow:auto;padding:16px 18px 0;background:var(--bg);border:1px solid var(--field);border-radius:14px;box-shadow:0 18px 40px rgb(0 0 0/.35)}
+.asking>.label{color:var(--soft);font-size:13px;margin-top:10px}
+.steps{margin:clamp(20px,5svh,56px) 0 clamp(20px,4svh,44px)}
+.digit svg{height:clamp(48px,9svh,84px);margin-bottom:clamp(10px,2svh,22px)}
+.truth{margin-bottom:clamp(14px,3svh,32px)}
+.truth li{padding:clamp(6px,1.1svh,11px) 0}
+@media (min-width:861px) and (max-height:800px){.arrival{margin:6px 0 12px}.arrival svg{max-width:300px}.status{min-height:88px;padding-bottom:10px}.stop{min-height:60px;padding:6px 0}#actions{margin-top:12px}.places .verdict{min-height:44px}}
+@media (max-width:860px){
+  .top{height:64px;padding-block:10px}
+  [data-name]{--top:64px}
+  .stage{display:flex;flex-direction:column}
+  .globe{--w:min(116vw,540px,calc(100svh - 410px));margin:-20px 0 -14px calc(var(--w)/-2)}
+  [data-demo] .globe{--w:min(100vw,calc(100svh - 520px))}
+  [data-step]:not([data-step=plan]) .globe{display:none}
+  .trip{padding-bottom:0}
+  .stage .foot{margin-top:auto;padding:4px 80px 12px 0;font-size:13px}
+  .tools{padding-bottom:10px}
+  .tools span{font-size:13px}
+  [data-step=plan] h2#headline{font-size:36px}
+  [data-step=plan] #detail{margin-top:8px}
+  [data-step=plan] .status{min-height:0;padding-bottom:12px}
+  .wish .or{display:none}
+  #demo{margin-top:6px;min-height:44px}
+  [data-step=plan] #demo{display:inline-block}
+  :root:not([data-demo]) .ask,[data-demo] :is(.wish,.tools),[data-demo][data-step=plan] #detail{display:none}
+  .field{padding:3px 0}
+  .ask .actions{margin-top:12px}
+  .arrival{margin:4px 0 10px}
+  .status{min-height:84px;padding-bottom:8px}
+  .stop{min-height:58px;padding:5px 0}
+  .stop.hit details[open] ul,.stop details[open] ul{left:0;right:0;width:auto;bottom:calc(100% - 4px)}
+  #actions{margin-top:10px;gap:8px}
+  .how{padding-block:4px 12px}
+  .how>h2,.asking h2{font-size:30px}
+  .huddle{display:flex;flex-direction:column;align-items:stretch}
+  .asking{display:contents}
+  .asking .lead{display:none}
+  .question{margin-top:6px;max-width:none}
+  .chips{margin-top:8px}
+  .connect{margin:0;order:3}
+  .connect a{display:none}
+  .asking h2{position:absolute;width:1px;height:1px;min-height:0;overflow:hidden;clip-path:inset(50%)}
+  .behind{order:4;grid-template-columns:1fr 1fr;gap:0 16px;margin:6px 72px 0 0}
+  .behind details{border:0}
+  .behind summary{font-size:14px}
+  .asking>.label{order:5;margin-top:4px;padding-right:76px;font-size:12px}
+  .saying{min-height:84px;padding-bottom:6px}
+  .saying p{font-size:17px}
+  .agents li{padding-top:clamp(56px,min(20vw,11svh),110px)}
+  .skip{margin:0}
+  .places li{padding:8px 11px;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:8px;align-content:start}
+  .places li>:is(h3,.guests,.verdict){grid-column:1/-1}
+  .places .score{justify-self:end;scale:.8;transform-origin:right;margin-right:-8px}
+  .places h3{font-size:16px}
+  .places .cost{font-size:22px;margin:4px 0 6px}
+  .places .cost small{display:block;font-size:11px;line-height:1.2}
+  .places .guests{font-size:13px;margin-top:4px}
+  .places .verdict{padding-top:0;flex-wrap:nowrap;font-size:13px}
+  .steps{grid-template-columns:1fr;gap:12px;margin:14px 0}
+  .steps li{display:grid;grid-template-columns:52px 1fr;column-gap:10px}
+  .digit{grid-row:1/3}
+  .digit svg{height:48px;margin:0}
+  .steps p{font-size:14px;margin-top:2px;max-width:none;line-height:1.35}
+  .how h3{font-size:17px}
+  .truth{grid-template-columns:1fr 1fr;gap:16px;margin-bottom:12px}
+  .truth ul{margin-top:4px}
+  .truth li{font-size:13px;line-height:1.35;padding:5px 0}
+}
+@media (max-width:480px){nav a[href="#trip"]{display:none}}
+@media (min-width:861px){[data-step=plan] .trip{align-self:center}.status p{max-width:48ch}}
+@media (min-width:861px) and (max-height:800px){.arrival svg{max-width:230px}.trip{padding-top:0}.stop{min-height:56px;padding:4px 0}.stage .foot{padding:4px 0 10px}}
+@media (max-width:860px){
+  .skip{position:absolute;z-index:2;right:0;top:-8px;font-size:14px}
+  .saying .who{margin-inline:110px}
+  .behind summary{font-size:13px;line-height:1.25}
+  .asking>.label{margin:0}
+  .how{padding-bottom:8px}
+}
+@media (max-width:860px) and (max-height:760px){
+  .route{font-size:12.5px}
+  .arrival svg{max-width:150px}
+  .status{min-height:0}
+  .status p{margin-top:3px;font-size:14px;line-height:1.35}
+  [data-step]:not([data-step=plan]) #headline{font-size:22px}
+  .stop{min-height:50px;padding:3px 0;gap:0 8px}
+  .stop .note{font-size:13px}
+  #actions{gap:6px;margin-top:8px}
+  #actions .label{font-size:12.5px;line-height:1.35}
+  .stage .foot{font-size:12px;padding:2px 80px 8px 0}
+  .places{display:flex;overflow-x:auto;scrollbar-width:none;margin-inline:-20px;padding-inline:20px}
+  .places li{flex:none;width:172px}
+  .places .picked{order:-1}
+  .digit svg{height:38px}
+  .steps{gap:7px;margin:8px 0}
+  .steps p{font-size:13px;line-height:1.3}
+  .how h3{font-size:16px}
+  .truth li{font-size:12.5px;line-height:1.3;padding:3px 0}
+  #how>h2{font-size:25px}
+}
+@media (max-width:860px) and (max-height:760px){.agents span{display:none}}
+@media (min-width:861px) and (max-height:800px){body:not(.chatting) #huddle{padding-right:112px;grid-template-columns:344px minmax(0,1fr);column-gap:28px}.chips button{padding:0 11px;font-size:13px}.agents li{padding-top:min(12vw,16svh)}.saying{min-height:92px;padding-bottom:10px}}
+@media (max-width:350px){.wordmark svg{height:17px}nav{gap:9px}nav a{font-size:12.5px;white-space:nowrap}#theme{padding:0 13px}}

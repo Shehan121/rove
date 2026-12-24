@@ -2,7 +2,7 @@
 
 **Roam freely.** A travel agent that plans a trip, checks each site before sharing your details, and repairs the plan when a flight is delayed.
 
-> Status: early development. The frontend covers the whole journey with sample data. One agent compares places to stay and checks sites, using the visitor's own AI key. The backend and demo travel sites aren't built yet.
+> Status: early development. The frontend covers the whole journey with sample data. One agent plans trips from a description, compares places to stay and checks sites, using the visitor's own AI key. The backend and demo travel sites aren't built yet.
 
 ## Run it
 
@@ -25,9 +25,10 @@ Live prototype: https://shehan121.github.io/rove/
 | `js/brain.js` | The optional AI: it reads a question and words the answer, using the visitor's own key. It never picks the hotel |
 | `rove_huddle.hocon` | Rove's agent: its instructions and tools. After a change, run the build command at the top of the file |
 | `js/agenttools.js`, `js/site-actions.js`, `bridge/` | The agent's tools, what it can do on the page, and what other sites' agents may use |
-| `js/assistant.js` | Starts the chat |
+| `js/assistant.js`, `js/creature.js` | The dot in the corner, its chat window and the ideal-trip box; how the dot creatures are drawn |
 | `agent-manifest.json`, `agent-mcp.json`, `links.json`, `.well-known/`, `rove_huddle.network.json` | How other agents find and run Rove. All but the manifest and `links.json` are built, so don't edit them by hand |
 | `runtime/` | The challenge's browser runtime, copied unchanged |
+| `js/pages.js` | The three pages, each one screen tall, and moving one page per scroll |
 | `js/trip.js` | The sample trip and the repair rules, separate from the page code |
 | `backend/` | Backend code goes here. It is never published to the live prototype. |
 | `test/` | Tests, run before each publish |

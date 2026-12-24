@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkSite, comparePlaces, samplePlaces } from '../js/agenttools.js';
+import { readFileSync } from 'node:fs';
+import { readAirports } from '../js/airports.js';
+import { checkSite, comparePlaces, layOutTrip, samplePlaces } from '../js/agenttools.js';
 import { debate, places } from '../js/huddle.js';
 
 const cheap = { name: 'Cheap Inn', price: 100, rating: 1.3, guests: 240 };
@@ -48,4 +50,21 @@ test('sites are checked with evidence', () => {
 });
 test('the sample hotels can be sent straight back, with the answer the page gives', () => {
   assert.equal(comparePlaces({ places: samplePlaces().places, budget: 300 }).pick.name, debate(places).pick.name);
+});
+
+const world = { airports: readAirports(JSON.parse(readFileSync(new URL('../assets/airports.json', import.meta.url)))), best: JSON.parse(readFileSync(new URL('../assets/best-for.json', import.meta.url))).countries };
+const idea = { from: 'BER', to: 'Lisbon, Portugal', nights: 5, start: '2027-03-01', budget: 700, costs: [{ item: 'flights', eur: 220.4 }, { item: 'stay', eur: 400 }, { item: 'food', eur: 150 }] };
+test('a trip gets real airports, a distance and an honest total', async () => {
+  const { answer, route } = await layOutTrip(idea, world, '2026-12-24');
+  assert.deepEqual([answer.from.airport, answer.to.airport, answer.to.country], ['BER', 'LIS', 'Portugal']);
+  assert.ok(answer.distance_km > 2200 && answer.distance_km < 2400 && answer.hours_in_air === 3);
+  assert.deepEqual([answer.estimated_total_eur, answer.over_budget_eur, answer.end], [770, 70, '2027-03-06']);
+  assert.match(answer.limits, /estimates, not prices/);
+  assert.equal(route.to.code, 'LIS');
+});
+test('trips that can’t work are refused with a reason', async () => {
+  const why = async (change) => (await layOutTrip({ ...idea, ...change }, world, '2026-12-24')).answer.reason;
+  assert.match(await why({ to: 'Atlantis' }), /No airport found/);
+  assert.match(await why({ to: 'LIS', from: 'lisbon' }), /same airport/);
+  assert.match(await why({ start: '2026-01-01' }), /has passed/);
 });

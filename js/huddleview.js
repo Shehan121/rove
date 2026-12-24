@@ -1,44 +1,15 @@
 // The huddle on the page: four creatures made of dots that talk through a question.
 import { provider, understand, word } from './brain.js';
+import { showPage } from './pages.js';
+import { COLOURS, dotSize, smooth } from './creature.js';
 import { AGENTS, answer, asData, debate as decide, places as samples, readQuestion, total } from './huddle.js';
 
 const $ = (id) => document.getElementById(id);
 const make = (tag, className = '', ...children) => { const node = document.createElement(tag); if (className) node.className = className; node.append(...children); return node; };
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
-const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 const ASK = ['Where should I stay?', 'Why not the €100 one?', 'What if I only have €150?', 'Which is cheapest?', 'Are any of these a scam?'];
-const COLOURS = {
-  dark: { calm: [255, 255, 255], agree: [255, 230, 0], object: [255, 84, 20] },
-  light: { calm: [10, 10, 10], agree: [222, 160, 0], object: [196, 60, 0] },
-};
-
-// Each body gives a dot's size, 0 to 1, at x and y from -1 to 1.
-const inStar = (x, y) => {
-  const turn = Math.atan2(x, -y), fifth = (Math.PI * 2) / 5;
-  const a = Math.abs((((turn + fifth / 2) % fifth) + fifth) % fifth - fifth / 2);
-  const far = Math.hypot(x, y), tip = 1.08, dip = 0.62; // the edge runs from a tip to the dip beside it
-  const px = far * Math.cos(a), py = far * Math.sin(a);
-  const dx = dip * Math.cos(fifth / 2), dy = dip * Math.sin(fifth / 2);
-  return (dx - tip) * py - dy * (px - tip) >= 0;
-};
-const BODY = {
-  penny: (x, y) => { const r = Math.hypot(x, y); return r > 1 ? 0 : r > 0.68 && r < 0.82 ? 0.4 : 0.95; },
-  star: (x, y) => (inStar(x, y + 0.02) ? 0.95 : 0),
-  guard: (x, y) => {
-    const wide = y < 0 ? 0.86 : 0.86 * Math.sqrt(Math.max(0, 1 - (y / 1.02) ** 2));
-    if (y < -0.92 || Math.abs(x) > wide) return 0;
-    return Math.abs(x) > wide - 0.16 || y < -0.8 ? 0.95 : 0.62;
-  },
-  rove: (x, y, now) => {
-    const r = Math.hypot(x, y);
-    if (r > 1) return 0;
-    const lon = Math.asin(Math.max(-1, Math.min(1, x / Math.sqrt(Math.max(0.02, 1 - y * y))))) + now / 2600;
-    const line = Math.min(Math.abs(Math.sin(lon * 2.5)), Math.abs(Math.sin(y * 4.4)) * 1.3);
-    return 0.6 + 0.36 * smooth(0.1, 0.5, line);
-  },
-};
 const GRID = 21;
 
 export function mountHuddle() {
@@ -106,10 +77,9 @@ export function mountHuddle() {
       const groups = { from: new Path2D(), to: new Path2D() };
       for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) {
         const x = ((i + 0.5) / GRID) * 2 - 1, y = ((j + 0.5) / GRID) * 2 - 1;
-        let level = BODY[c.id](x, y, time);
+        let level = dotSize(c.id, x, y, time, c.look, shut);
         if (!level) continue;
         const far = Math.hypot(x, y);
-        for (const side of [-0.3, 0.3]) level *= smooth(0.8, 1.35, Math.hypot((x - side - c.look[0]) / 0.13, (y + 0.1 - c.look[1]) / (0.22 * shut)));
         if (mine && !still.matches) level *= 0.86 + 0.24 * Math.sin(far * 8 - time / 95);
         if (level < 0.07) continue;
         const radius = gap * 0.47 * Math.min(1.05, level);
@@ -249,14 +219,18 @@ export function mountHuddle() {
   $('huddle').addEventListener('rove:debate', ({ detail }) => {
     const id = ++run;
     skip();
+    showPage('huddle');
     deal(detail.places, detail.options);
     measure();
     flight = null;
-    debate.scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth', block: 'start' });
     play(decide(places, options), id);
   });
   $('samples').addEventListener('click', () => { deal(samples); ask(ASK[0], false); $('question').focus({ preventScroll: true }); });
   deal(samples);
+  // The two cards behind the scenes close like a menu.
+  const cardsOpen = () => document.querySelectorAll('.behind details[open]');
+  addEventListener('pointerdown', (event) => { if (!event.target.closest('.behind')) for (const card of cardsOpen()) card.open = false; });
+  addEventListener('keydown', (event) => { if (event.key === 'Escape') for (const card of cardsOpen()) card.open = false; });
   debate.addEventListener('pointermove', (event) => { if (event.pointerType === 'mouse') { const r = debate.getBoundingClientRect(); pointer = { x: event.clientX - r.left, y: event.clientY - r.top }; } });
   debate.addEventListener('pointerleave', () => { pointer = null; });
 

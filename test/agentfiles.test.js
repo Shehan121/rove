@@ -13,7 +13,7 @@ test('every tool the agent names is on the page, and only the reads are shared',
   const { agentTools } = json('agent-manifest.json').actions;
   const local = collect(registerActions), shared = collect(registerShared);
   assert.deepEqual(local.map((a) => a.name).sort(), [...agentTools].sort());
-  assert.deepEqual(shared.map((a) => a.name), ['compare_places', 'check_site', 'get_sample_places']);
+  assert.deepEqual(shared.map((a) => a.name), ['plan_trip', 'compare_places', 'check_site', 'get_sample_places']);
   assert.ok(shared.every((a) => a.effect === 'read' && a.callerOrigins.join() === '*'));
   const rove = json('rove_huddle.network.json').tools.find((t) => t.name === 'rove');
   assert.deepEqual([...rove.tools].sort(), agentTools.map((name) => `website_${name}`).sort());

@@ -11,6 +11,7 @@ import { airportField } from './combobox.js';
 import { dateField } from './datefield.js';
 import { countryAt, countryName, readCountries } from './countries.js';
 import { dotPicture } from './picture.js';
+import { mountPages, showPage } from './pages.js';
 
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
@@ -175,6 +176,7 @@ function showPin(airport) {
     showPin(null);
     showErrors({});
     readRoute();
+    setDemo(true);
     $(end).focus({ preventScroll: true });
   };
   if (!airport.code) {
@@ -229,6 +231,13 @@ async function loadCountries() {
   setRoute(route);
 }
 
+// On a phone the booking demo and the ideal trip take turns, so each fits the screen.
+function setDemo(on) {
+  root.toggleAttribute('data-demo', on);
+  $('demo').textContent = on ? 'Describe your ideal trip instead' : 'Try the booking demo';
+}
+$('demo').addEventListener('click', () => { const on = !root.hasAttribute('data-demo'); showPin(null); setDemo(on); });
+
 const FIELDS = ['from', 'to', 'day', 'budget'];
 
 const arrival = dateField($('day'), () => showErrors({}));
@@ -276,6 +285,9 @@ $('ask').addEventListener('submit', (event) => {
   $('stops').replaceChildren(...choices.map((c) => siteRow(c.stopped[0]?.site ?? c.site)));
   check();
 });
+// Rove's agent planned a trip: put its route on the globe. A booking demo in progress is left alone.
+document.addEventListener('rove:trip', ({ detail }) => { showPage('trip'); if (root.dataset.step === 'plan') { setDemo(false); showPin(null); fillRoute(detail); } });
+
 $('edit').addEventListener('click', () => { start({ keep: true }); $('from').focus(); });
 
 async function check() {
@@ -338,8 +350,8 @@ function itineraryButton(plan) {
 
 function restart() { start(); holdFocus(); }
 $('reset').addEventListener('click', () => {
+  showPage('trip');
   restart();
-  scrollTo({ top: 0, behavior: reduced.matches ? 'auto' : 'smooth' });
 });
 
 async function delay(minutes) {
@@ -434,6 +446,7 @@ function setTheme(theme) {
 $('theme').addEventListener('click', () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'));
 
 setTheme('dark');
+mountPages();
 start();
 loadAirports();
 loadCountries();
