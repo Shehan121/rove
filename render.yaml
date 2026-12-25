@@ -1,0 +1,89 @@
+# What Render runs: the backend, and each demo site at an address of its own. docs/hosting.md explains the steps.
+# Nothing here is published until someone connects this file to a Render account.
+# The addresses below assume these names are free. If Render adds letters to one, correct it here and in tools/live.json.
+services:
+  - type: web
+    name: rove-backend
+    runtime: node
+    region: frankfurt
+    plan: free # sleeps after 15 quiet minutes. Change it to 0.5c-512mb before judging, which costs about $7 a month
+    buildCommand: "true" # there is nothing to install
+    startCommand: npm run backend
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths: [backend/**, js/**, demo-sites/mesa-nove/tables.js, package.json]
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: HOST
+        value: 0.0.0.0
+      - key: PROXIES # how many of Render's proxies to believe. Check it as docs/hosting.md says
+        value: "1"
+      - key: ALLOWED_ORIGINS
+        value: https://shehan121.github.io,https://rove-northline.onrender.com,https://rove-tejo-cars.onrender.com,https://rove-azul-palace.onrender.com,https://rove-casa-alba.onrender.com,https://rove-mesa-nove.onrender.com
+
+  - type: web
+    name: rove-northline
+    runtime: static
+    buildCommand: rm -rf out && sh tools/build-demo-site.sh northline out https://rove-backend.onrender.com
+    staticPublishPath: ./out
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths: [demo-sites/northline/**, runtime/**, tools/build-demo-site.sh]
+    headers:
+      - path: /* # so other sites' agents can read its files
+        name: Access-Control-Allow-Origin
+        value: "*"
+
+  - type: web
+    name: rove-tejo-cars
+    runtime: static
+    buildCommand: rm -rf out && sh tools/build-demo-site.sh tejo-cars out https://rove-backend.onrender.com
+    staticPublishPath: ./out
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths: [demo-sites/tejo-cars/**, runtime/**, tools/build-demo-site.sh]
+    headers:
+      - path: /* # so other sites' agents can read its files
+        name: Access-Control-Allow-Origin
+        value: "*"
+
+  - type: web
+    name: rove-azul-palace
+    runtime: static
+    buildCommand: rm -rf out && sh tools/build-demo-site.sh azul-palace out https://rove-backend.onrender.com
+    staticPublishPath: ./out
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths: [demo-sites/azul-palace/**, runtime/**, tools/build-demo-site.sh]
+    headers:
+      - path: /* # so other sites' agents can read its files
+        name: Access-Control-Allow-Origin
+        value: "*"
+
+  - type: web
+    name: rove-casa-alba
+    runtime: static
+    buildCommand: rm -rf out && sh tools/build-demo-site.sh casa-alba out https://rove-backend.onrender.com
+    staticPublishPath: ./out
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths: [demo-sites/casa-alba/**, runtime/**, tools/build-demo-site.sh]
+    headers:
+      - path: /* # so other sites' agents can read its files
+        name: Access-Control-Allow-Origin
+        value: "*"
+
+  - type: web
+    name: rove-mesa-nove
+    runtime: static
+    buildCommand: rm -rf out && sh tools/build-demo-site.sh mesa-nove out https://rove-backend.onrender.com
+    staticPublishPath: ./out
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths: [demo-sites/mesa-nove/**, runtime/**, tools/build-demo-site.sh]
+    headers:
+      - path: /* # so other sites' agents can read its files
+        name: Access-Control-Allow-Origin
+        value: "*"
