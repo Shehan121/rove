@@ -1,0 +1,74 @@
+{
+  "brand": "Northline (fictional demo)",
+  "networks": [
+    {
+      "name": "northline_desk",
+      "front_man": "northline",
+      "hocon": "./northline_desk.network.json",
+      "description": "Ask Northline, a fictional demo airline, about its New York to Lisbon flight: price, arrival time and refunds.",
+      "tags": [
+        "agentified-website",
+        "fictional-demo",
+        "travel",
+        "flights"
+      ],
+      "sample_queries": [
+        "How much is the flight to Lisbon?",
+        "When does Northline 204 land?",
+        "Can I get a refund?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "This site calls no others. Any site's agent may call it and gets its read-only facts."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "northline_desk",
+    "front_man": "northline",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "northline_desk",
+        "front_man": "northline",
+        "aliases": [
+          "northline_desk",
+          "northline"
+        ],
+        "url": "northline_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_flight"
+    ]
+  }
+}

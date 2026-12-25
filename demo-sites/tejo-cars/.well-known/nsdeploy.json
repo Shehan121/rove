@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "tejo_cars_desk",
+      "front_man": "tejo_cars",
+      "aliases": [
+        "tejo_cars_desk",
+        "tejo_cars"
+      ],
+      "url": "tejo_cars_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
