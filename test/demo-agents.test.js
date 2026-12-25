@@ -25,6 +25,14 @@ for (const site of Object.keys(offer)) {
     assert.match(manifest.brand, /\(fictional demo\)$/);
     for (const file of ['site-actions.js', 'bridge/bridge-actions.js']) assert.equal(read(site, file), read('casa-alba', file), `${file} differs between sites`);
   });
+  test(`${site}: visitors can ask its agent in the page`, () => {
+    const page = read(site, 'index.html');
+    assert.equal(read(site, 'chat.js'), read('casa-alba', 'chat.js'), 'chat.js differs between sites');
+    assert.match(page, /<script type="module" src="chat\.js"><\/script>/);
+    assert.match(page, /<link rel="agent-manifest" href="agent-manifest\.json">/);
+    assert.match(page, /data-greeting="[^"]*can’t book anything[^"]*isn’t real/);
+    for (const slot of ['header', 'chat', 'settings', 'agents']) assert.ok(page.includes(`data-ns-slot="${slot}"`));
+  });
   test(`${site}: the built agent carries the instructions in its source`, () => {
     const [{ name, front_man: front }] = JSON.parse(read(site, 'agent-manifest.json')).networks;
     const source = read(site, `${name}.hocon`).match(/"instructions": """([\s\S]*?)"""/)[1].trim();
