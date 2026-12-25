@@ -19,7 +19,8 @@ for (const folder of folders) {
     for (const [input] of page.matchAll(/<input[^>]*>/g)) assert.match(input, /\bdisabled\b/);
   });
   test(`${folder}: stands alone, with the shared files unchanged`, () => {
-    for (const file of readdirSync(new URL(`${folder}/`, root))) {
+    const files = readdirSync(new URL(`${folder}/`, root), { withFileTypes: true }).filter((f) => f.isFile()).map((f) => f.name);
+    for (const file of files) {
       assert.doesNotMatch(read(folder, file), /(?:src|href)="(?:\.\.|\/)|from '(?:\.\.|\/|http)|url\(["']?(?:\.\.|\/|http)|src="http/, `${file} reaches outside its folder`);
     }
     for (const file of ['style.css', 'offer.js', 'site.js']) assert.equal(read(folder, file), read('starter', file), `${file} differs from the starter`);

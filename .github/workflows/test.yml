@@ -42,7 +42,8 @@ jobs:
       - name: The built agent files match their source
         run: |
           node "$KIT/skills/agentify-website/scripts/build_network.mjs" rove_huddle.hocon --manifest agent-manifest.json
-          git diff --exit-code || { echo "::error::Run the build command at the top of rove_huddle.hocon and commit the result."; exit 1; }
+          sh tools/build-demo-agents.sh "$KIT"
+          git diff --exit-code || { echo "::error::Run the build command at the top of rove_huddle.hocon, or tools/build-demo-agents.sh for the demo sites, and commit the result."; exit 1; }
       - name: The challenge check passes
         run: |
           sh tools/build-site.sh site "${GITHUB_SHA::10}"
