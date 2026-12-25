@@ -47,7 +47,7 @@ test('answers that need a change are named, as on the form', async (t) => {
   assert.equal(reply.status, 422);
   const { error } = await reply.json();
   assert.equal(error.code, 'invalid_fields');
-  assert.deepEqual(error.fields, { from: 'This demo can only book from New York (JFK).', budget: 'Add a budget above €0.' });
+  assert.deepEqual(error.fields, { from: 'This demo can only book from New York (JFK).', budget: 'Add a budget of at least €1.' });
 });
 
 test('days are one day looser at each end than the form', async (t) => {

@@ -40,7 +40,7 @@ Live prototype: https://shehan121.github.io/rove/
 | `runtime/` | The challenge's browser runtime, copied unchanged |
 | `js/pages.js` | The three pages, each one screen tall, and moving one page per scroll |
 | `js/trip.js` | The sample trip and the repair rules, separate from the page code |
-| `backend/` | The backend: `server.js` starts it, `app.js` reads requests and sends replies, `routes.js` says what each request does, `bookings.js` books the trip, `repairs.js` handles a late flight, `sites.js` asks the demo sites what is free, `store.js` keeps trips in memory, `sample.js` holds the demo's starting data, and `test/` tests it. It is never published to the live prototype. |
+| `backend/` | The backend: `server.js` starts it, `app.js` reads requests and sends replies, `routes.js` says what each request does, `bookings.js` books the trip, `repairs.js` handles a late flight, `sites.js` asks the demo sites what is free, `limits.js` slows down anyone who asks too often, `store.js` keeps trips in memory, `sample.js` holds the demo's starting data, and `test/` tests it. It is never published to the live prototype. |
 | `demo-sites/` | The fictional travel sites Rove checks, one folder each. `npm run demo-sites` opens them, and `docs/demo-sites.md` explains how to add one. |
 | `docs/api.md` | What the page and the backend send each other. Change it before the code. |
 | `test/` | Frontend tests |

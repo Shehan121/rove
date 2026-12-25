@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { offers, stops } from './sample.js';
 
 const LIFETIME = 24 * 60 * 60 * 1000;
+const MOST_TRIPS = 5000; // the oldest makes room, so the memory can't fill up
 /** A long random name that nobody can guess. */
 export const secret = (prefix) => `${prefix}_${randomBytes(16).toString('hex')}`;
 
@@ -20,7 +21,7 @@ const untouched = () => ({
 });
 
 /** `now` can be replaced in tests. Everything handed out is a copy, so only the store can change what it holds. */
-export function createStore({ now = Date.now } = {}) {
+export function createStore({ now = Date.now, most = MOST_TRIPS } = {}) {
   const trips = new Map();
   const live = (trip) => (trip && trip.expires > now() ? trip : null);
   const copy = (trip) => (trip ? structuredClone(trip) : null);
@@ -41,6 +42,7 @@ export function createStore({ now = Date.now } = {}) {
     /** Keeps only these four answers, so personal details can't be stored even if someone sends them. */
     createTrip({ from, to, day, budget }) {
       for (const [id, trip] of trips) if (!live(trip)) trips.delete(id);
+      while (trips.size >= most) trips.delete(trips.keys().next().value);
       const trip = { tripId: secret('trp'), flightRef: secret('flt'), request: { from, to, day, budget }, expires: now() + LIFETIME, ...untouched() };
       trips.set(trip.tripId, trip);
       return copy(trip);

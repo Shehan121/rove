@@ -77,6 +77,7 @@ The page decides what to do from `code`. `message` is a plain sentence that is s
 | Status | `code` | Meaning | Extra fields | What the page does |
 |---|---|---|---|---|
 | 400 | `bad_request` | Not JSON, or a field is missing or the wrong type | | Shows the message. This is a bug. |
+| 403 | `forbidden` | The request came from a page that isn't on the list below | | Nothing. This is a setting to fix. |
 | 422 | `invalid_fields` | The visitor needs to change an answer | `fields` | Shows each message beside its field |
 | 404 | `not_found` | Unknown or deleted trip, plan, flight or site | | Offers "Start again" |
 | 409 | `wrong_step` | The trip isn't ready for this, or is past it | | Shows the message |
@@ -135,7 +136,7 @@ A refused answer, `422`. `fields` uses the names and messages of `readRequest`:
     "message": "Some answers need a change.",
     "fields": {
       "from": "This demo can only book from New York (JFK).",
-      "budget": "Add a budget above €0."
+      "budget": "Add a budget of at least €1."
     }
   }
 }
@@ -419,7 +420,9 @@ Both plan errors carry a new `plan`, ready to approve, so the page doesn't have 
 
 ## Who may call it
 
-Browsers may call the backend from `https://shehan121.github.io`, the demo sites' addresses, and `http://localhost:4330` and `4341` to `4345` during development. The browser blocks other addresses, because the reply doesn’t allow them. The list is a setting, because the final addresses aren't chosen yet.
+Browsers may call the backend from `https://shehan121.github.io`, the demo sites' addresses, and `http://localhost:4330` and `4341` to `4345` during development. Any other page gets `forbidden`, and nothing happens. The list is a setting, because the final addresses aren't chosen yet. A request that isn't from a browser page has no address to check, so this protects visitors and doesn't keep programs out.
+
+One visitor may send 120 requests a minute and start 10 trips a minute. After that the answer is `too_many_requests`. `GET /health` is never limited.
 
 ## Left for later issues
 
