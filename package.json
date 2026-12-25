@@ -7,6 +7,7 @@
     "start": "python3 tools/serve.py",
     "backend": "node --env-file-if-exists=.env backend/server.js",
     "demo-sites": "node tools/demo-sites.mjs",
+    "check-live": "node tools/check-live.mjs",
     "test": "node --test test/*.test.js backend/test/*.test.js"
   }
 }
