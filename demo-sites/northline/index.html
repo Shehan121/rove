@@ -9,7 +9,9 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="theme.css">
 <script type="module" src="site.js"></script>
+<script type="module" src="chat.js"></script>
 <script type="module" src="flight.js"></script>
+<link rel="agent-manifest" href="agent-manifest.json">
 </head>
 <body>
 <p class="demo-label"><strong>Fictional demo.</strong> This company isn’t real, and nothing can be booked here.</p>
@@ -56,6 +58,17 @@
       </ul>
       <button type="button" disabled>Booking is off in this demo</button>
     </details>
+  </section>
+  <section class="desk" aria-labelledby="desk-title">
+    <h2 id="desk-title">Ask the desk</h2>
+    <p class="source" id="desk-status" role="status">Loading the chat…</p>
+    <div id="desk" data-greeting="Ask about the price, arrival time or refunds. I can’t book anything, and this airline isn’t real.">
+      <div data-ns-slot="header"></div>
+      <div data-ns-slot="chat"></div>
+      <div data-ns-slot="settings"></div>
+      <div data-ns-slot="agents"></div>
+    </div>
+    <p class="source">The chat runs in your browser on your own AI key. Messages go to the AI service you choose and use its credit. Don’t type personal details.</p>
   </section>
 </main>
 <footer>Made to test <a href="https://shehan121.github.io/rove/">Rove</a>. Every company here is made up.</footer>
