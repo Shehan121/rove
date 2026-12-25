@@ -53,16 +53,24 @@ function button(label, onClick, className = '') {
   node.addEventListener('click', onClick);
   return node;
 }
+const kilometres = ({ from, to }) => `${distanceKm(from.location, to.location).toLocaleString('en-GB')} km`;
 const clockText = (time) => formatTime(time) + (isNextDay(time) ? ' +1 day' : '');
 
-function setState(state) { root.dataset.state = state; globe?.setState(state); }
-function say(headline, detail) { $('headline').textContent = headline; $('detail').textContent = detail; }
+function setState(state) { root.dataset.state = state; globe?.setState(state); describeMap(); }
+/** `more` is for screen readers only: what the list below shows with colours and crossed-out times. */
+function say(headline, detail, more = '') { $('headline').textContent = headline; $('detail').textContent = detail; $('more').textContent = more; }
+/** The globe in words. It stays readable when the globe itself is hidden, as on a phone after the first step. */
+function describeMap() {
+  const { from, to } = route, late = root.dataset.state === 'broken', planning = root.dataset.step === 'plan';
+  $('map-text').textContent = `A dotted globe shows the flight from ${from.city} to ${to.city}, ${kilometres(route)}.${late ? ' The route is orange, because the flight is late.' : ''}${planning ? ' Clicking the globe picks an airport. With a keyboard, use the From and To fields instead.' : ''}`;
+}
 function setStep(step) {
   root.dataset.step = step;
   $('edit').hidden = step !== 'offer';
   globe?.setExplore(step === 'plan');
   showTip(null);
   showPin(null);
+  describeMap();
 }
 function setArrival(time) { clock.set(formatTime(time)); $('arrival-text').textContent = `Arrives at ${clockText(time)}`; }
 
@@ -115,8 +123,8 @@ function setRoute(next) {
   globe?.setRoute(next);
   document.querySelector('.place-from').textContent = next.from.city;
   document.querySelector('.place-to').textContent = next.to.city;
-  $('map').setAttribute('aria-label', `A dotted globe showing the flight from ${next.from.city} to ${next.to.city}.`);
-  const km = `${distanceKm(next.from.location, next.to.location).toLocaleString('en-GB')} km.`;
+  describeMap();
+  const km = `${kilometres(next)}.`;
   const tip = best?.countries[next.to.country] ? ` ${countryName(next.to.country)} is best for ${best.countries[next.to.country][1]}.` : '';
   if (next.from.code === trip.from.code && next.to.code === trip.to.code) $('route-note').replaceChildren(`${km} One way, with one hotel night.${tip}`);
   else $('route-note').replaceChildren(`${km}${tip} You can explore any route, but this demo only books New York to Lisbon. `, button('Use that route', () => fillRoute(demoRoute), 'link'));
@@ -166,6 +174,7 @@ function showPin(airport) {
   const pin = $('pin');
   pin.hidden = !airport;
   globe?.watch(airport);
+  $('pin-text').textContent = airport ? `${airport.code ? `${airport.city}, ${countryName(airport.country)}, ${airport.code}` : countryName(airport.country)}. ${best?.countries[airport.country] ? `Best for ${best.countries[airport.country][1]}.` : ''}` : '';
   if (!airport) return;
   const known = Boolean(best?.countries[airport.country]);
   pin.classList.toggle('small', !airport.code);
@@ -392,7 +401,7 @@ function offer() {
   const found = choices.find(stopped) ?? choices.find((c) => c.stopped.length);
   const bad = found && (stopped(found) ?? found.stopped[0]);
   const [headline, detail] = describeChecks(found ?? {}, bad, choices.flatMap((c) => c.stopped).filter((s) => s.report.verdict === 'stop').length);
-  say(headline, `${detail}${over > 0 ? ` The trip is €${over} over your budget.` : ''}`);
+  say(headline, `${detail}${over > 0 ? ` The trip is €${over} over your budget.` : ''}`, bad ? `Not used: ${bad.site.name}.` : '');
   const evidence = button('Why it was stopped', () => {
     replaceSite(bad.site, bad.report);
     const row = $(`stop-${bad.site.id}`);
@@ -423,7 +432,13 @@ function calm() {
   setArrival(journey.stops[0].time);
   say('Booked, and on time.', 'Four bookings, one trip. Try a delay to see what Rove does.');
   $('stops').replaceChildren(...journey.stops.map((s) => row(s)));
-  $('actions').replaceChildren(el('span', 'label', 'Delay the flight by'), ...[60, 180, 360].map((d) => button(hours(d), () => delay(d))), itineraryButton());
+  $('actions').replaceChildren(el('span', 'label', 'Delay the flight by'), ...[60, 180, 360].map(delayButton), itineraryButton());
+}
+
+function delayButton(minutes) {
+  const node = button(hours(minutes), () => delay(minutes));
+  node.setAttribute('aria-label', `Delay the flight by ${hours(minutes)}`);
+  return node;
 }
 
 function itineraryButton(plan) {
@@ -466,8 +481,14 @@ async function delay(minutes) {
   review(plan);
 }
 
+/** Every change of a plan in one go, as the rows show it. */
+const describePlan = (plan) => `The flight lands at ${clockText(plan.landing)}. ${plan.fixes.map((fix) => {
+  const stop = stopFor(fix);
+  return `${stop.kind}, ${stop.name}: ${clockText(fix.time)} instead of ${clockText(stop.time)}${fix.cost ? `, €${fix.cost} extra` : ''}. ${fix.note}.`;
+}).join(' ')}`;
+
 function review(plan) {
-  say('Here is your new plan.', `${count(plan.fixes.length)} will change${plan.cost ? `, for €${plan.cost} extra` : ' at no extra cost'}. Nothing changes until you approve.`);
+  say('Here is your new plan.', `${count(plan.fixes.length)} will change${plan.cost ? `, for €${plan.cost} extra` : ' at no extra cost'}. Nothing changes until you approve.`, describePlan(plan));
   offerApproval(plan);
 }
 
@@ -509,9 +530,9 @@ function replan({ code, changes = [], plan }) {
   if (dearer) {
     const { was, now } = dearer, stop = stopFor(now);
     replaceRow(stop, { time: now.time, was: stop.time, note: `Was €${was.cost} extra, now €${now.cost}`, tone: 'hit' });
-    say('The price changed.', `${stop.name} now wants €${now.cost} extra, not €${was.cost}. Your approval was stopped and nothing was changed.`);
+    say('The price changed.', `${stop.name} now wants €${now.cost} extra, not €${was.cost}. Your approval was stopped and nothing was changed.`, describePlan(plan));
   } else {
-    say(code === 'plan_expired' ? 'That plan was too old.' : 'The plan changed.', 'Your approval was stopped and nothing was changed. Here is the new plan.');
+    say(code === 'plan_expired' ? 'That plan was too old.' : 'The plan changed.', 'Your approval was stopped and nothing was changed. Here is the new plan.', describePlan(plan));
   }
   offerApproval(plan);
   holdFocus();

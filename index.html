@@ -49,7 +49,7 @@
 <main>
   <div class="stage" data-name="trip">
     <div class="globe" id="globe">
-      <canvas id="map" role="img" aria-label="A dotted globe showing the flight from New York to Lisbon."></canvas>
+      <canvas id="map" aria-hidden="true"></canvas>
       <span class="place place-from" aria-hidden="true">New York</span>
       <span class="place place-to" aria-hidden="true">Lisbon</span>
       <span class="tip" id="tip" aria-hidden="true" hidden></span>
@@ -63,6 +63,8 @@
     </div>
 
     <section class="trip" id="trip" aria-label="Your trip" tabindex="-1">
+      <p class="sr" id="map-text"></p>
+      <p class="sr" id="pin-text" role="status"></p>
       <p class="route"><span id="route"></span> <button class="link" id="edit" type="button" hidden>Edit trip</button></p>
       <div class="arrival">
         <span class="sr" id="arrival-text"></span>
@@ -71,6 +73,7 @@
       <div class="status" aria-live="polite">
         <h2 id="headline"></h2>
         <p id="detail"></p>
+        <p class="sr" id="more"></p>
       </div>
 
       <form class="wish" id="wish">
@@ -88,7 +91,7 @@
         <div class="actions"><button>Plan my trip</button><span class="label" id="route-note" role="status"></span></div>
       </form>
 
-      <ol class="stops" id="stops"></ol>
+      <ol class="stops" id="stops" role="list" aria-label="Your bookings"></ol>
       <div class="actions" id="actions"></div>
     </section>
 
