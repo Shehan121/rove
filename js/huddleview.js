@@ -59,7 +59,7 @@ export function mountHuddle() {
   }
 
   function draw(now) {
-    const colours = COLOURS[document.documentElement.dataset.theme];
+    const colours = COLOURS;
     ctx.clearRect(0, 0, box.width, box.height);
     crew.forEach((c, n) => {
       const mine = c === speaker, time = still.matches ? 0 : now;
@@ -248,7 +248,6 @@ export function mountHuddle() {
   $('saying').textContent = 'Ask us where to stay.';
   new ResizeObserver(() => { measure(); wake(); }).observe(debate);
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) { measure(); wake(); } }).observe(debate);
-  new MutationObserver(wake).observe(document.documentElement, { attributeFilter: ['data-theme'] });
   // The first debate plays by itself, once the agents are properly in view.
   const first = new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) return; first.disconnect(); if (!run) ask(ASK[0], false); }, { threshold: 0.9 });
   first.observe($('agents'));

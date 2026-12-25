@@ -3,10 +3,7 @@ import { angleBetween, midpoint } from './airports.js';
 import { toPlace, toScreen } from './sphere.js';
 import { mountStill } from './stillglobe.js';
 
-const LOOK = {
-  dark: { dark: 1, diffuse: 1.3, mapBrightness: 7, baseColor: [0.34, 0.34, 0.34], glowColor: [0.13, 0.13, 0.13], ink: [1, 1, 1], go: [1, 0.9, 0], alert: [1, 0.33, 0.08], big: [1, 0.9, 0], small: [0.72, 0.63, 0] },
-  light: { dark: 0, diffuse: 0.5, mapBrightness: 2.2, baseColor: [1, 1, 1], glowColor: [0.94, 0.94, 0.94], ink: [0.04, 0.04, 0.04], go: [0.04, 0.04, 0.04], alert: [0.77, 0.24, 0], big: [0.86, 0.6, 0], small: [0.92, 0.74, 0.25] },
-};
+const LOOK = { dark: 1, diffuse: 1.3, mapBrightness: 7, baseColor: [0.34, 0.34, 0.34], glowColor: [0.13, 0.13, 0.13], ink: [1, 1, 1], go: [1, 0.9, 0], alert: [1, 0.33, 0.08], big: [1, 0.9, 0], small: [0.72, 0.63, 0] };
 const SURFACE = 0.8;
 const RADIUS = 0.81; // where COBE draws markers: the globe is 0.8 of the box, plus their height
 const ZOOM = [1, 5];
@@ -40,7 +37,6 @@ export function mountGlobe(host, first, { onPoint = () => {}, onPick = () => {},
   let route = first;
   let target = viewOf(route);
   let view = { ...target };
-  let theme = 'dark';
   let state = 'calm';
   let exploring = false;
   let held = false; // the visitor has turned the globe, so it stays where they left it
@@ -55,11 +51,11 @@ export function mountGlobe(host, first, { onPoint = () => {}, onPick = () => {},
   const lift = { x: 0, y: 0, power: 0, speed: 0, at: null }; // the airport dots that pop at the cursor; `at` is where it is, or null
 
   const arcs = (now) => {
-    const { ink, go, alert } = LOOK[theme];
+    const { ink, go, alert } = LOOK;
     const color = state === 'broken' ? alert : ink;
-    const moving = state === 'broken' ? alert : go; // yellow can't be seen on white, so the light theme stays black
+    const moving = state === 'broken' ? alert : go;
     const path = { from: route.from.location, to: route.to.location };
-    const faint = color.map((c) => (theme === 'dark' ? c * 0.45 : c + (1 - c) * 0.6));
+    const faint = color.map((c) => c * 0.45);
     const list = [{ ...path, color: still.matches ? color : faint, progress: drawn }];
     if (drawn >= 1 && !still.matches) {
       const head = state === 'broken' ? 0.72 : ((now / 4200) % 1.25);
@@ -70,12 +66,12 @@ export function mountGlobe(host, first, { onPoint = () => {}, onPick = () => {},
   };
 
   const look = () => {
-    const { ink, go, alert, big, small, ...rest } = LOOK[theme];
+    const { ink, go, alert, big, small, ...rest } = LOOK;
     const end = state === 'broken' || state === 'stopped' ? alert : go;
     const near = view.scale ** -0.4; // dots grow more slowly than the map, so crowded places open up
     const dots = exploring ? airports.map((a) => ({ location: a.location, size: (a.big ? 0.011 : 0.0065) * near, color: a.big ? big : small })) : [];
     return {
-      ...rest, mapBrightness: rest.mapBrightness / view.scale ** (theme === 'dark' ? 1.5 : 0.6), mapSamples: view.scale > 1.8 ? 44000 : 22000, markerColor: ink, arcColor: ink, arcWidth: 0.55 / view.scale, arcHeight: Math.min(0.28, 0.33 * angleBetween(route.from.location, route.to.location)),
+      ...rest, mapBrightness: rest.mapBrightness / view.scale ** 1.5, mapSamples: view.scale > 1.8 ? 44000 : 22000, markerColor: ink, arcColor: ink, arcWidth: 0.55 / view.scale, arcHeight: Math.min(0.28, 0.33 * angleBetween(route.from.location, route.to.location)),
       markers: [...dots, { location: route.from.location, size: 0.025 * near, id: 'from' }, { location: route.to.location, size: 0.035 * near, id: 'to', color: end }],
     };
   };
@@ -233,7 +229,6 @@ export function mountGlobe(host, first, { onPoint = () => {}, onPick = () => {},
   const refresh = () => { dirty = true; wake(); };
   return {
     setState(next) { state = next; refresh(); },
-    setTheme(next) { theme = next; refresh(); },
     setAirports(next) { airports = next; refresh(); },
     setExplore(next) { exploring = next; if (!next) { held = false; aim(viewOf(route)); } refresh(); },
     setRoute(next) {

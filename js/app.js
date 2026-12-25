@@ -435,17 +435,6 @@ function declined(plan) {
 }
 function finish(...buttons) { $('actions').replaceChildren(...buttons); holdFocus(); }
 
-function setTheme(theme) {
-  root.dataset.theme = theme;
-  $('theme').textContent = theme === 'dark' ? 'Light' : 'Dark';
-  $('theme').setAttribute('aria-label', `Switch to the ${theme === 'dark' ? 'light' : 'dark'} theme`);
-  document.querySelector('meta[name=theme-color]').content = theme === 'dark' ? '#000000' : '#ffffff';
-  globe?.setTheme(theme);
-  $('pin').querySelector('.picture')?.redraw();
-}
-$('theme').addEventListener('click', () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'));
-
-setTheme('dark');
 mountPages();
 start();
 loadAirports();
