@@ -81,7 +81,7 @@ The page decides what to do from `code`. `message` is a plain sentence that is s
 | 422 | `invalid_fields` | The visitor needs to change an answer | `fields` | Shows each message beside its field |
 | 404 | `not_found` | Unknown or deleted trip, plan, flight or site | | Offers "Start again" |
 | 409 | `wrong_step` | The trip isn't ready for this, or is past it | | Shows the message |
-| 409 | `offer_changed` | A price or verdict changed before booking | `changes` | Runs the checks again |
+| 409 | `offer_changed` | A price or verdict changed before booking | `changes` | Says what changed and offers "Check again" |
 | 409 | `plan_changed` | A price or time changed before approval | `changes`, `plan` | Shows the new plan and asks again |
 | 409 | `plan_expired` | The plan is too old | `changes`, `plan` | Shows the new plan and asks again |
 | 429 | `too_many_requests` | Too many requests | `retryAfter`, in seconds | Asks the visitor to wait |
@@ -95,6 +95,7 @@ The page decides what to do from `code`. `message` is a plain sentence that is s
 - The page waits up to 10 seconds. The backend waits up to 5 seconds for a demo site, and reads the sites at the same time.
 - If `POST /trips` gets no reply or a 500, the page may run the **whole** journey on its built-in sample data, and says so.
 - After a trip has started, the page never switches to sample data. It shows the problem and offers "Try again".
+- The page uses the backend only when `data-backend` in `index.html` has its address. Until then every trip runs on the sample data. On this computer, http://localhost:4330/?backend uses the one from `npm run backend`.
 
 ## Start a trip
 
