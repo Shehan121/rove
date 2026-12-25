@@ -39,7 +39,7 @@ test('the night rate stays €12 until the demo raises it, for one trip only', a
   assert.equal(await cost(), 15);
   await send('PUT', `${path}/night-rate`, { nightRate: 0 });
   assert.equal(await cost(), 0);
-  assert.equal(book().nightRate, null);
+  assert.equal((await book()).nightRate, null);
 });
 
 test('a night rate that makes no sense is refused', async (t) => {

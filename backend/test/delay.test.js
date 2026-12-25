@@ -26,7 +26,7 @@ test('six hours late lands after midnight, as in docs/api.md', async (t) => {
 
 test('one visitor’s delay never reaches another', async (t) => {
   const { send, trip, book } = await withBookedTrip(t);
-  const other = book();
+  const other = await book();
   await send('PUT', `/trips/${trip.tripId}/delay`, { delay: 60 });
   assert.equal((await send('GET', `/flights/${other.flightRef}`)).body.delay, 0);
 });

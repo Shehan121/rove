@@ -262,6 +262,8 @@ Reply, `200`. The real reply has four `choices`; only the hotel is shown here. `
 ```
 
 - **Pressed twice:** a trip that is already booked returns the same reply with `200`, and books nothing new.
+- **Not checked yet, or a booking has no usable site:** `wrong_step`.
+- Only the four chosen sites matter. A site that was stopped can be offline without holding up the booking, and a better verdict is not a change.
 - **A site can't be reached:** `site_unavailable`, and nothing is booked.
 - **Anything else is different:** `offer_changed`, and nothing is booked. This covers a new price, a worse verdict, an old `checkId` and a wrong `expectedTotal`. `changes` lists the sites that differ, and can be empty.
 
@@ -269,7 +271,7 @@ Reply, `200`. The real reply has four `choices`; only the hotel is shown here. `
 {
   "error": {
     "code": "offer_changed",
-    "message": "A price changed, so nothing was booked.",
+    "message": "Something changed, so nothing was booked.",
     "changes": [
       { "id": "transfer", "was": { "quote": 28, "verdict": "caution" }, "now": { "quote": 31, "verdict": "caution" } }
     ]

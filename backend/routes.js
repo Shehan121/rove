@@ -2,6 +2,7 @@
 import { readRequest, addDays } from '../js/request.js';
 import { route } from './sample.js';
 import { failure, moment, noTrip } from './replies.js';
+import { createBookingRoutes } from './bookings.js';
 import { createRepairRoutes } from './repairs.js';
 
 export { failure };
@@ -16,7 +17,7 @@ function readAnswers(answers, today) {
 }
 
 /** One entry per request: 'METHOD /path' and a function that returns { status, body }. A `:name` in the path becomes a parameter. */
-export function createRoutes(store, { now = Date.now } = {}) {
+export function createRoutes(store, { now = Date.now, readOffers } = {}) {
   return {
     'GET /health': () => ({ status: 200, body: { status: 'ok' } }),
 
@@ -47,6 +48,7 @@ export function createRoutes(store, { now = Date.now } = {}) {
       return trip ? { status: 200, body: start(trip) } : noTrip();
     },
 
+    ...createBookingRoutes(store, { now, readOffers }),
     ...createRepairRoutes(store, { now }),
   };
 }
