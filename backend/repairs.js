@@ -1,7 +1,11 @@
 // What happens when the flight is late. No HTTP here, as in routes.js.
-import { failure, noTrip, wrongStep } from './replies.js';
+import { isNextDay, planRepairs } from '../js/trip.js';
+import { failure, moment, noTrip, wrongStep } from './replies.js';
+import { findTable } from './sites.js';
+import { secret } from './store.js';
 
 export const DELAYS = [60, 180, 360]; // the demo's 1, 3 and 6 hours
+const PLAN_LIFETIME = 10 * 60 * 1000;
 
 /** The flight as the airline site and the page see it. */
 function flightStatus({ stops, request, delay }) {
@@ -9,7 +13,26 @@ function flightStatus({ stops, request, delay }) {
   return { name, day: request.day, scheduled, landing: scheduled + (delay ?? 0), delay: delay ?? 0 };
 }
 
-export function createRepairRoutes(store) {
+/** The repairs for a trip's delay right now, or null when the restaurant has no table left. Changes nothing. */
+function workOut(trip, free) {
+  // `nightRate` is null until the demo raises it, and then the page's own price applies.
+  const plan = planRepairs(trip, trip.delay, { nightRate: trip.nightRate ?? undefined });
+  const dinner = plan.fixes.find((fix) => fix.id === 'dinner');
+  if (!dinner) return plan;
+  const time = findTable(dinner.time, free);
+  if (time === null) return null;
+  const moved = time === dinner.time ? dinner : { ...dinner, time, note: isNextDay(time) ? 'Another table tomorrow' : 'Later table tonight' };
+  return { ...plan, fixes: plan.fixes.map((fix) => (fix === dinner ? moved : fix)) };
+}
+
+const noTable = () => failure(502, 'site_unavailable', 'The restaurant has no free table. Please try again.', { siteId: 'mesa-nove' });
+
+export function createRepairRoutes(store, { now = Date.now, free } = {}) {
+  /** Saves a new plan on the trip. Only the newest one counts. */
+  const savePlan = (tripId, plan) => store.updateTrip(tripId, (draft) => {
+    draft.plan = { planId: secret('pln'), ...plan, expires: moment(now() + PLAN_LIFETIME) };
+  }).plan;
+
   return {
     'GET /flights/:flightRef': ({ params }) => {
       const trip = store.findByFlight(params.flightRef);
@@ -26,6 +49,20 @@ export function createRepairRoutes(store) {
         if (draft.delay !== body.delay) Object.assign(draft, { delay: body.delay, plan: null });
       });
       return { status: 200, body: flightStatus(late) };
+    },
+
+    'POST /trips/:tripId/plans': ({ params }) => {
+      const trip = store.getTrip(params.tripId);
+      if (!trip) return noTrip();
+      if (trip.status !== 'booked' || !trip.delay) return wrongStep('There is no delay to repair.');
+      const plan = workOut(trip, free);
+      return plan ? { status: 201, body: savePlan(trip.tripId, plan) } : noTable();
+    },
+
+    'PUT /trips/:tripId/night-rate': ({ params, body }) => {
+      const nightRate = body?.nightRate;
+      if (!Number.isInteger(nightRate) || nightRate < 0 || nightRate > 100) return failure(400, 'bad_request', 'Send a night rate from 0 to 100 whole euros.');
+      return store.updateTrip(params.tripId, (draft) => { draft.nightRate = nightRate; }) ? { status: 200, body: { nightRate } } : noTrip();
     },
   };
 }

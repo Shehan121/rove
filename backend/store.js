@@ -4,7 +4,8 @@ import { randomBytes } from 'node:crypto';
 import { offers, stops } from './sample.js';
 
 const LIFETIME = 24 * 60 * 60 * 1000;
-const secret = (prefix) => `${prefix}_${randomBytes(16).toString('hex')}`;
+/** A long random name that nobody can guess. */
+export const secret = (prefix) => `${prefix}_${randomBytes(16).toString('hex')}`;
 
 /** What every trip looks like before anything has happened to it. */
 const untouched = () => ({
