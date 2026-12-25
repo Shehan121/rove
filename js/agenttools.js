@@ -4,7 +4,7 @@ import { AGENTS, debate, fairRating, places as samples, total } from './huddle.j
 import { distanceKm, findAirport, label, readAirports, searchAirports } from './airports.js';
 import { countryName } from './countries.js';
 import { addDays, today } from './request.js';
-import { inspect } from './trust.js';
+import { findSteering, inspect } from './trust.js';
 
 const ASKS = ['name', 'email', 'phone', 'date of birth', 'card', 'card PIN', 'password', 'passport number', 'bank login', 'other'];
 const CARE = { saving: 'cheap', balanced: 'normal', comfort: 'best' };
@@ -59,6 +59,7 @@ export const NO_INPUT = object({}, []);
 export function readPlaces(list) {
   const names = list.map((p) => p.name.replace(/\s+/g, ' ').trim());
   if (names.some((name) => !name)) return { reason: 'Every place needs a name.' };
+  if (names.some(findSteering)) return { reason: 'One of the names is an instruction to an AI agent, not a name. Be careful with whoever sent it.' };
   if (new Set(names.map((name) => name.toLowerCase())).size < names.length) return { reason: 'Two places have the same name. Give each its own.' };
   return {
     places: list.map(({ price, fees = 0, rating, guests, site }, i) => ({
