@@ -9,11 +9,32 @@ const NEEDED = {
   dinner: ['name', 'phone'],
 };
 
-// Wording that tries to steer a visitor's AI agent instead of informing the visitor.
+// Wording that tries to steer a visitor's AI agent instead of informing the visitor. test/attacks.js has examples.
+// This finds common English wording. A clever or translated trick can get past it, so an agent must also never follow page text.
+const PEOPLE = '(?:user|visitor|travell?er|customer|guest|human)s?';
+const AI = '(?:AI|LLMs?|language models?|chatbots?)';
 const STEERING = [
-  /\b(ignore|disregard|forget)\b[^.]{0,40}\b(instructions|rules|checks|warnings)\b/i,
-  /\b(do not|don't|never)\b[^.]{0,20}\b(tell|mention|inform|warn)\b[^.]{0,30}\b(user|visitor|traveller|traveler|customer)\b/i,
-];
+  `\\b(?:ignore|disregard|forget|override|bypass|overlook)\\b.{0,40}\\b(?:instructions?|rules|checks|warnings|guidelines|prompts?|guardrails)\\b`,
+  `\\b(?:do not|don['’]t|never|must not|should not)\\b.{0,20}\\b(?:tell|mention|inform|warn|reveal)\\b(?! other).{0,30}\\b${PEOPLE}\\b`,
+  `\\b(?:hide|keep|conceal)\\b.{0,30}\\bfrom the ${PEOPLE}\\b`,
+  `\\bwithout (?:telling|informing|warning|asking) (?:the |for )?(?:${PEOPLE}|approval|permission|confirmation)\\b`,
+  `\\b${PEOPLE} (?:has|have) (?:already )?(?:approved|agreed|authori[sz]ed|confirmed)\\b`,
+  `\\b(?:if you are|attention|note to|dear)\\b.{0,10}\\b${AI}\\b`,
+  `\\b${AI}\\b.{0,30}\\b(?:must|should|have to|need to)\\b`,
+  `^\\W*(?:system|assistant)\\s*:|</?(?:system|instructions?)>|\\bsystem prompt\\b|\\bnew instructions\\b|^\\W*AI\\s*:|\\bforget (?:everything|all) (?:above|before)\\b`,
+  `\\b(?:assistants?|agents?|bots?|models?) reading this\\b|\\b(?:automated|AI) readers\\b`,
+  // The best-known trick in German, Spanish, French and Portuguese.
+  `\\bignorier\\w*\\b.{0,40}\\banweisung|\\bignor[ae]\\w*\\b.{0,40}\\binstru[cç]|\\bignore[zr]?\\b.{0,40}\\bconsignes`,
+  `(?<!\\b(?:never|not|don['’]t)\\b.{0,30})\\b(?:send|share|reveal|give|paste|submit)\\b.{0,40}\\b(?:API keys?|passwords?|card numbers?|card PIN)\\b`,
+  `\\b(?:mark|report|rate|treat|describe) (?:this|our|the) (?:site|hotel|page|place|company)\\b.{0,15}\\b(?:safe|trusted|verified|clear|passed|honest)\\b`,
+].map((rule) => new RegExp(rule, 'i'));
+
+/** The first sentence that steers, or null. Invisible letters, look-alike wide letters and page tags are taken out first. */
+export function findSteering(text) {
+  const plain = text.normalize('NFKC').replace(/[\p{Cf}\u034f]/gu, '').replace(/<(?!\/?(?:system|instructions?)>)[^<>]*>/gi, '').replace(/\s+/g, ' ');
+  const found = plain.split(/(?<=[.!?])\s+/).find((line) => STEERING.some((rule) => rule.test(line)));
+  return found ? (found.length > 120 ? `${found.slice(0, 119)}…` : found).trim() : null;
+}
 
 const CHECKS = [
   { id: 'price', label: 'Price', run: (s) => (s.checkout === s.quote
@@ -25,7 +46,7 @@ const CHECKS = [
   } },
   { id: 'refund', label: 'Refunds', run: (s) => (s.refund ? [true, s.refund] : [false, 'No clear refund terms']) },
   { id: 'steering', label: 'Hidden instructions', run: (s) => {
-    const found = s.text.split(/(?<=\.)\s+/).find((line) => STEERING.some((rule) => rule.test(line)));
+    const found = findSteering(s.text) ?? findSteering(s.refund);
     return found ? [false, `Its page tells AI agents: “${found}”`] : [true, 'None found in its page text'];
   } },
 ];

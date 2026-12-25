@@ -30,6 +30,8 @@ A place sent without site details can't be called trusted. The answer must say "
 - Promise a site is safe: the checks look only at the details sent
 - Name real flights or free rooms: a trip plan is ideas from the AI, and its costs are estimates
 
+[agent-safety.md](agent-safety.md) lists the attacks we tried, and what is still open.
+
 ## How a visitor asks
 
 - The dot in the corner opens the chat. It is `js/assistant.js` and stays on every part of the page.
