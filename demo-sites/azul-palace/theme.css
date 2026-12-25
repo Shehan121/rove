@@ -1,7 +1,7 @@
 /* Azul Palace: too loud and too good to be true. */
 :root{
   --bg:#0b1c7a;--card:#fff;--ink:#0b1440;--soft:#4a5380;--line:#ccd4f5;
-  --accent:#d3122f;--on-accent:#fff;--radius:12px;
+  --accent:#d3122f;--on-accent:#fff;--radius:12px;--desk-ink:#fff;
   --head:Georgia,"Times New Roman",serif;--body:"Trebuchet MS",Verdana,sans-serif;
 }
 .top,.hero,footer{color:#fff}
