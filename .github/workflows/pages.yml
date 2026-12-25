@@ -1,9 +1,9 @@
-# Publishes the frontend only. Everything else in this private repo stays off the public site.
+# Publishes the frontend only. Everything else in this repo stays off the live prototype.
 name: Publish prototype
 on:
   push:
     branches: [main]
-    paths: [index.html, 'assets/**', 'css/**', 'js/**', 'vendor/**', 'runtime/**', 'bridge/**', '.well-known/**', '*.json', 'test/**', 'tools/stamp.mjs', .github/workflows/pages.yml]
+    paths: [index.html, 'assets/**', 'css/**', 'js/**', 'vendor/**', 'runtime/**', 'bridge/**', '.well-known/**', '*.json', 'test/**', 'tools/stamp.mjs', 'tools/build-site.sh', .github/workflows/pages.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,8 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npm test
-      - run: mkdir site && cp -R index.html assets css js vendor runtime bridge .well-known agent-manifest.json agent-mcp.json links.json rove_huddle.network.json site/
-      - run: node tools/stamp.mjs site "${GITHUB_SHA::10}"
+      - run: sh tools/build-site.sh site "${GITHUB_SHA::10}"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

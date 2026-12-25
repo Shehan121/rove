@@ -1,15 +1,51 @@
-# Runs the frontend and backend tests on every pull request. Publishing is in pages.yml.
+# Checks every pull request, and main after each merge. Publishing is in pages.yml.
 name: Tests
 on:
   pull_request:
+  push:
+    branches: [main]
 permissions:
   contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 22
       - run: npm test
+      - name: No keys in the code
+        run: sh tools/check-keys.sh
+
+  # The entry is pass or fail, so this runs the challenge's own check on the site as it would be published.
+  challenge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      KIT: ${{ github.workspace }}/challenge
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: cognizant-ai-labs/agentic-web
+          ref: 287d599e180256b79786e30e5a435ef6de88050e # 23 December 2026. Update it on purpose, not by surprise.
+          path: challenge
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: The built agent files match their source
+        run: |
+          node "$KIT/skills/agentify-website/scripts/build_network.mjs" rove_huddle.hocon --manifest agent-manifest.json
+          git diff --exit-code || { echo "::error::Run the build command at the top of rove_huddle.hocon and commit the result."; exit 1; }
+      - name: The challenge check passes
+        run: |
+          sh tools/build-site.sh site "${GITHUB_SHA::10}"
+          python3 tools/serve.py 4330 site &
+          curl -sf --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null http://localhost:4330/
+          node "$KIT/conformance/check_site.mjs" http://localhost:4330/ --local-site

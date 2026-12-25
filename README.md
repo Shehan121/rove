@@ -20,7 +20,7 @@ npm run backend
 
 Then open http://localhost:4331/health, which should show `{"status":"ok"}`. It works without any settings. To change one, copy `.env.example` to `.env` and edit the copy.
 
-`npm test` runs the frontend and backend tests. They also run on every pull request.
+`npm test` runs the frontend and backend tests. Every pull request runs them too, looks for keys left in the code, checks that the built agent files are up to date, and runs the challenge's own check on the site.
 
 Live prototype: https://shehan121.github.io/rove/
 
