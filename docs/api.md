@@ -327,6 +327,7 @@ The reply, `200`, is the flight status above.
 ```
 
 - `fixes` lists only the bookings that no longer fit. `cost` is the total extra.
+- The backend asks the restaurant whether the new table is free. If not, dinner moves to the next free one. If there is none at all, the answer is `site_unavailable`.
 - A plan lasts 10 minutes. Only the newest plan can be approved.
 - With no delay the answer is `wrong_step`.
 - "Not now" sends nothing. The plan simply expires, and "Review the plan" can show it again.
