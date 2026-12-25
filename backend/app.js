@@ -1,10 +1,12 @@
 // Reads requests and sends replies as docs/api.md describes. What each request does is in routes.js.
 // Starting the server is in server.js, so tests can use any port.
 import { createServer } from 'node:http';
+import { createLimit, readVisitor } from './limits.js';
 import { createRoutes, failure } from './routes.js';
 import { createStore } from './store.js';
 
 const MOST_BYTES = 10_000; // every request in docs/api.md is far smaller
+const LIMITS = { requests: 120, trips: 10 }; // for each visitor, a minute
 
 /** Reads a comma-separated list of site addresses. A wrong one stops the start, because browsers would silently block it. */
 export function readOrigins(text) {
@@ -49,10 +51,27 @@ async function answer(routes, request) {
   return problem ? failure(400, 'bad_request', problem) : found.handle({ params: found.params, body });
 }
 
-export function createApp({ origins = [], routes = createRoutes(createStore()) } = {}) {
+/** `proxies` is how many of the host's own proxies stand in front of the server. */
+export function createApp({ origins = [], routes = createRoutes(createStore()), proxies = 0, limits = {}, now } = {}) {
+  const { requests, trips } = { ...LIMITS, ...limits };
+  const [countRequest, countTrip] = [requests, trips].map((most) => createLimit(most, { now }));
+
+  /** Why this request isn't answered at all, or null. The host asks for /health all the time, so it is never limited. */
+  function turnAway(request) {
+    const { origin } = request.headers;
+    // Without this the browser would hide the reply, but the request would still have done its work.
+    if (origin !== undefined && !origins.includes(origin)) return failure(403, 'forbidden', 'This site may not use Rove’s backend.');
+    const path = request.url.split('?')[0];
+    if (path === '/health') return null;
+    const who = readVisitor(request, proxies);
+    const wait = countRequest(who) || (request.method === 'POST' && path === '/trips' ? countTrip(who) : 0);
+    return wait ? failure(429, 'too_many_requests', 'That was a lot at once. Please wait a moment.', { retryAfter: wait }) : null;
+  }
+
   return createServer(async (request, response) => {
     const { origin } = request.headers;
     response.setHeader('Cache-Control', 'no-store');
+    response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Vary', 'Origin'); // the reply depends on who asks
     if (origins.includes(origin)) response.setHeader('Access-Control-Allow-Origin', origin);
 
@@ -66,7 +85,7 @@ export function createApp({ origins = [], routes = createRoutes(createStore()) }
 
     let reply;
     try {
-      reply = await answer(routes, request);
+      reply = turnAway(request) ?? await answer(routes, request);
     } catch (error) {
       console.error(error); // the details stay here and never reach the visitor
       reply = failure(500, 'server_error', 'Something went wrong. Please try again.');

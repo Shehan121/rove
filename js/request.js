@@ -29,7 +29,7 @@ export function readRequest({ from, to, day, budget }, { trip, now }) {
   else if (day > addDays(now, LIMIT_DAYS)) errors.day = 'Pick a day in the next 11 months.';
 
   const amount = Number(budget);
-  if (String(budget).trim() === '' || !Number.isFinite(amount) || amount <= 0) errors.budget = 'Add a budget above €0.';
+  if (String(budget).trim() === '' || !Number.isFinite(amount) || amount < 1) errors.budget = 'Add a budget of at least €1.';
 
   if (Object.keys(errors).length) return { errors, request: null };
   return { errors, request: { from: trip.from.name, to: trip.to.name, day, budget: Math.floor(amount) } };
