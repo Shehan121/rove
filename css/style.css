@@ -446,7 +446,6 @@ nav a[aria-current]{color:var(--ink);text-decoration:underline;text-underline-of
   .truth ul{margin-top:4px}
   .truth li{font-size:13px;line-height:1.35;padding:5px 0}
 }
-@media (max-width:480px){nav a[href="#trip"]{display:none}}
 @media (min-width:861px){[data-step=plan] .trip{align-self:center}.status p{max-width:48ch}}
 @media (min-width:861px) and (max-height:800px){.arrival svg{max-width:230px}.trip{padding-top:0}.stop{min-height:56px;padding:4px 0}.stage .foot{padding:4px 0 10px}}
 @media (max-width:860px){
