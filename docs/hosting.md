@@ -19,7 +19,8 @@ Each demo site has an address of its own because browsers and the challenge coun
 3. If Render gave a service another address, correct it everywhere it appears in `render.yaml` and merge that.
 4. Put the six addresses in `tools/live.json`, with no final slash, and run `npm run check-live`. It must say `ok` for all seven. It also shows whether Render serves the `.well-known` folder and the header that lets other sites read the files. Its documentation doesn't promise either.
 5. Check that visitors are counted one by one, as below.
-6. Run `npm run check-live` again a day later.
+6. When the trust checks (#22) are live, put the backend's address in `data-backend` at the top of `index.html`. Before that, visitors would get stuck at "Checking each site". Then make a whole trip on the live page.
+7. Run `npm run check-live` again a day later.
 
 ## Counting visitors one by one
 

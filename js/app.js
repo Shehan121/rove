@@ -1,5 +1,5 @@
-import { trip, planRepairs, findChanges, formatTime, isNextDay } from './trip.js';
-import { chooseSites, offers } from './trust.js';
+import { trip, formatTime, isNextDay } from './trip.js';
+import { Problem, backendFor, startJourney } from './journey.js';
 import { readRequest, today, addDays, formatDay, LIMIT_DAYS } from './request.js';
 import { buildItinerary } from './itinerary.js';
 import { showTicket } from './ticket.js';
@@ -37,8 +37,9 @@ let best = null; // what each country is best for, with its picture
 let follow = null; // the element that moves with the globe
 
 let run = 0; // cancels an older sequence when a newer one starts
-let request = null; // what the visitor asked for
-let nightRate; // the transfer's price right now, when the demo raises it
+let journey = null; // the trip in progress, on the backend or on sample data
+let checked = null; // the last answer from its checks
+let raised = false; // the demo has raised the taxi price
 
 function el(tag, className, ...children) {
   const node = document.createElement(tag);
@@ -52,16 +53,24 @@ function button(label, onClick, className = '') {
   node.addEventListener('click', onClick);
   return node;
 }
+const kilometres = ({ from, to }) => `${distanceKm(from.location, to.location).toLocaleString('en-GB')} km`;
 const clockText = (time) => formatTime(time) + (isNextDay(time) ? ' +1 day' : '');
 
-function setState(state) { root.dataset.state = state; globe?.setState(state); }
-function say(headline, detail) { $('headline').textContent = headline; $('detail').textContent = detail; }
+function setState(state) { root.dataset.state = state; globe?.setState(state); describeMap(); }
+/** `more` is for screen readers only: what the list below shows with colours and crossed-out times. */
+function say(headline, detail, more = '') { $('headline').textContent = headline; $('detail').textContent = detail; $('more').textContent = more; }
+/** The globe in words. It stays readable when the globe itself is hidden, as on a phone after the first step. */
+function describeMap() {
+  const { from, to } = route, late = root.dataset.state === 'broken', planning = root.dataset.step === 'plan';
+  $('map-text').textContent = `A dotted globe shows the flight from ${from.city} to ${to.city}, ${kilometres(route)}.${late ? ' The route is orange, because the flight is late.' : ''}${planning ? ' Clicking the globe picks an airport. With a keyboard, use the From and To fields instead.' : ''}`;
+}
 function setStep(step) {
   root.dataset.step = step;
   $('edit').hidden = step !== 'offer';
   globe?.setExplore(step === 'plan');
   showTip(null);
   showPin(null);
+  describeMap();
 }
 function setArrival(time) { clock.set(formatTime(time)); $('arrival-text').textContent = `Arrives at ${clockText(time)}`; }
 
@@ -79,30 +88,30 @@ function row(stop, { time = stop.time, was, note, tone = '' } = {}) {
 // The panel isn't a live region, so a screen reader still hears each headline once.
 const holdFocus = () => $('trip').focus({ preventScroll: true });
 const replaceRow = (stop, options) => $(`stop-${stop.id}`).replaceWith(row(stop, options));
-const stopFor = (fix) => trip.stops.find((s) => s.id === fix.id);
+const stopFor = (fix) => journey.stops.find((s) => s.id === fix.id);
+const backend = backendFor(location, root.dataset.backend);
+const SAMPLE = $('foot').textContent;
 
-const choices = chooseSites(offers);
-const total = choices.reduce((sum, c) => sum + c.site.quote, 0);
 const price = (n) => (n ? `€${n}` : 'Free');
-const VERDICTS = { clear: 'Clear', caution: 'Caution', stop: 'Stopped' };
+const VERDICTS = { clear: 'Clear', caution: 'Caution', stop: 'Stopped', unchecked: 'Not checked' };
 
-/** Draws one site: four dots, one per check, and the evidence behind them. */
+/** Draws one site: four dots, one per check, and the evidence behind them. A site that didn't answer has no price and no checks. */
 function siteRow(site, report, { shown = report ? 4 : 0, replaced } = {}) {
   const meter = el('span', 'meter');
   meter.setAttribute('aria-hidden', 'true');
-  for (let i = 0; i < 4; i++) meter.append(el('i', i < shown ? (report.checks[i].passed ? 'pass' : 'fail') : ''));
+  for (let i = 0; i < 4; i++) meter.append(el('i', i < shown && report.checks[i] ? (report.checks[i].passed ? 'pass' : 'fail') : ''));
   const name = el('span', 'name');
   if (replaced) name.append(el('span', 'sr', 'instead of '), el('s', '', replaced), ' ');
   name.append(site.name);
   const done = report && shown === 4;
-  const node = el('li', `stop ${done && report.verdict === 'stop' ? 'hit' : ''} ${replaced ? 'changed' : ''}`, el('span', 'kind', site.kind), name, el('span', 'time', meter, el('span', 'price', price(site.quote))));
+  const node = el('li', `stop ${done && report.verdict === 'stop' ? 'hit' : ''} ${replaced ? 'changed' : ''}`, el('span', 'kind', site.kind), name, el('span', 'time', meter, el('span', 'price', site.quote === undefined ? '' : price(site.quote))));
   node.id = `stop-${site.id}`;
-  if (done) {
+  if (done && report.checks.length) {
     const list = el('ul', '');
     for (const c of report.checks) list.append(el('li', c.passed ? '' : 'failed', el('b', '', `${c.label}: ${c.passed ? 'passed' : 'failed'}. `), c.evidence));
     node.append(el('details', 'note', el('summary', '', `${VERDICTS[report.verdict]}, ${report.passed} of 4 checks passed`), list));
   } else {
-    node.append(el('span', 'note', report ? 'Checking' : 'Not checked yet'));
+    node.append(el('span', 'note', done ? 'No answer, so not checked' : report ? 'Checking' : 'Not checked yet'));
   }
   return node;
 }
@@ -114,8 +123,8 @@ function setRoute(next) {
   globe?.setRoute(next);
   document.querySelector('.place-from').textContent = next.from.city;
   document.querySelector('.place-to').textContent = next.to.city;
-  $('map').setAttribute('aria-label', `A dotted globe showing the flight from ${next.from.city} to ${next.to.city}.`);
-  const km = `${distanceKm(next.from.location, next.to.location).toLocaleString('en-GB')} km.`;
+  describeMap();
+  const km = `${kilometres(next)}.`;
   const tip = best?.countries[next.to.country] ? ` ${countryName(next.to.country)} is best for ${best.countries[next.to.country][1]}.` : '';
   if (next.from.code === trip.from.code && next.to.code === trip.to.code) $('route-note').replaceChildren(`${km} One way, with one hotel night.${tip}`);
   else $('route-note').replaceChildren(`${km}${tip} You can explore any route, but this demo only books New York to Lisbon. `, button('Use that route', () => fillRoute(demoRoute), 'link'));
@@ -165,6 +174,7 @@ function showPin(airport) {
   const pin = $('pin');
   pin.hidden = !airport;
   globe?.watch(airport);
+  $('pin-text').textContent = airport ? `${airport.code ? `${airport.city}, ${countryName(airport.country)}, ${airport.code}` : countryName(airport.country)}. ${best?.countries[airport.country] ? `Best for ${best.countries[airport.country][1]}.` : ''}` : '';
   if (!airport) return;
   const known = Boolean(best?.countries[airport.country]);
   pin.classList.toggle('small', !airport.code);
@@ -253,7 +263,9 @@ function showErrors(errors) {
 /** Shows the trip form. A finished demo starts from the sample answers again; "Edit trip" keeps the visitor's own. */
 function start({ keep = false } = {}) {
   run++;
-  nightRate = undefined;
+  journey = checked = null;
+  raised = false;
+  $('foot').textContent = SAMPLE;
   setState('calm');
   setStep('plan');
   setArrival(flight.time);
@@ -279,23 +291,66 @@ $('ask').addEventListener('submit', (event) => {
   const result = readRequest(fields, { trip, now: today() });
   showErrors(result.errors);
   if (!result.request) { $(FIELDS.find((id) => result.errors[id])).focus(); return; }
-  request = result.request;
-  setRoute(demoRoute);
-  $('route').textContent = `${request.from} to ${request.to}, ${formatDay(request.day)}`;
-  $('stops').replaceChildren(...choices.map((c) => siteRow(c.stopped[0]?.site ?? c.site)));
-  check();
+  begin(result.request);
 });
 // Rove's agent planned a trip: put its route on the globe. A booking demo in progress is left alone.
 document.addEventListener('rove:trip', ({ detail }) => { showPage('trip'); if (root.dataset.step === 'plan') { setDemo(false); showPin(null); fillRoute(detail); } });
 
 $('edit').addEventListener('click', () => { start({ keep: true }); $('from').focus(); });
 
-async function check() {
+/**
+ * Waits for the journey and returns its answer. Returns undefined when the visitor has moved on, or once the problem is on the page.
+ * `known` has a function for each problem that needs more than "Try again".
+ */
+async function ask(work, again, known = {}) {
   const id = ++run;
-  setStep('check');
-  $('actions').replaceChildren();
+  $('actions').replaceChildren(); // nothing can be pressed twice
   holdFocus();
+  try {
+    const answer = await work();
+    return id === run ? answer : undefined;
+  } catch (problem) {
+    if (!(problem instanceof Problem)) throw problem;
+    if (id === run) (known[problem.code] ?? trouble)(problem, again);
+  }
+}
+
+function trouble({ code, message, retryAfter }, again) {
+  const over = ['not_found', 'wrong_step', 'bad_request', 'forbidden'].includes(code); // asking again can't help
+  const more = code === 'offline' ? ' You can safely try again: nothing is ever booked twice.' : retryAfter ? ` Try again in ${retryAfter} seconds.` : '';
+  say(over ? 'This trip can’t go on.' : 'That didn’t work.', message + more);
+  finish(...(over ? [] : [button('Try again', again, 'main')]), button('Start again', restart));
+}
+
+async function begin(request) {
+  setRoute(demoRoute);
+  $('route').textContent = `${request.from} to ${request.to}, ${formatDay(request.day)}`;
+  $('stops').replaceChildren();
+  setStep('check');
+  say('Starting your trip.', 'Nothing about you has been shared.');
+  const started = await ask(() => startJourney(request, backend), () => begin(request), {
+    invalid_fields: ({ fields = {} }) => {
+      start({ keep: true });
+      showErrors(fields);
+      $(FIELDS.find((id) => fields[id]) ?? 'from').focus();
+    },
+  });
+  if (!started) return;
+  journey = started;
+  if (journey.instead) $('foot').textContent = 'Rove’s backend didn’t answer, so this whole trip runs on sample data. Nothing is really booked.';
+  check();
+}
+
+async function check() {
+  setStep('check');
   say('Checking each site.', 'Nothing about you has been shared.');
+  const offers = await ask(journey.offers, check);
+  if (!offers) return;
+  $('stops').replaceChildren(...Object.values(offers).map((list) => siteRow(list.reduce((a, b) => (b.quote < a.quote ? b : a)))));
+  const found = await ask(journey.check, check);
+  if (!found) return;
+  checked = found;
+  const id = run;
   const scan = async (site, report, options) => {
     for (let shown = 0; shown <= 4; shown++) {
       replaceSite(site, report, { ...options, shown });
@@ -304,25 +359,49 @@ async function check() {
     }
     return true;
   };
-  for (const { site, report, stopped } of choices) {
-    for (const bad of stopped) {
-      if (!(await scan(bad.site, bad.report))) return;
-      setState('stopped');
-      say(`${bad.site.name} was stopped.`, 'It failed the checks and never saw your details. Rove is trying the next hotel.');
+  for (const { site, report, stopped } of checked.choices) {
+    for (const [i, bad] of stopped.entries()) {
+      const next = site || stopped[i + 1] ? `Rove is trying the next ${bad.site.kind.toLowerCase()}.` : `There is no other ${bad.site.kind.toLowerCase()} to try.`;
+      if (bad.report.verdict === 'unchecked') {
+        replaceSite(bad.site, bad.report);
+        say(`${bad.site.name} didn’t answer.`, `Rove can’t check it, so it won’t book it. ${next}`);
+      } else {
+        if (!(await scan(bad.site, bad.report))) return;
+        setState('stopped');
+        say(`${bad.site.name} was stopped.`, `It failed the checks and never saw your details. ${next}`);
+      }
       await pause(1900);
       if (id !== run) return;
       setState('calm');
     }
-    if (!(await scan(site, report, { replaced: stopped[0]?.site.name }))) return;
+    if (site && !(await scan(site, report, { replaced: stopped[0]?.site.name }))) return;
   }
   offer();
 }
 
+/** What the checks found, in words. `bad` is the site worth explaining, if there is one. */
+function describeChecks({ site, stopped }, bad, failed) {
+  if (!bad) return ['Every site can be used.', 'None was stopped.'];
+  if (bad.report.verdict === 'unchecked') return [`${bad.site.name} didn’t answer.`, `Rove found ${site.name} instead, because it only books sites it has checked.`];
+  const saved = bad.site.checkout - site.quote;
+  return [failed === 1 ? 'One site didn’t pass.' : `${failed} sites didn’t pass.`, `Rove found ${site.name} instead.${saved > 0 ? ` It’s €${saved} cheaper than ${bad.site.name}’s real checkout price.` : ''}`];
+}
+
 function offer() {
   setStep('offer');
-  const over = total - request.budget;
-  const { site, stopped: [bad] } = choices.find((c) => c.stopped.length);
-  say('One site didn’t pass.', `Rove found ${site.name} instead. It’s €${bad.site.checkout - site.quote} cheaper than ${bad.site.name}’s real checkout price.${over > 0 ? ` The trip is €${over} over your budget.` : ''}`);
+  const { choices, total } = checked;
+  const empty = choices.find((c) => !c.site);
+  if (empty) {
+    say(`No safe ${empty.stopped[0]?.site.kind.toLowerCase() ?? 'site'} right now.`, 'Rove only books sites that pass its checks, so nothing was booked.');
+    finish(button('Check again', check, 'main'));
+    return;
+  }
+  const over = total - journey.request.budget;
+  const stopped = (c) => c.stopped.find((s) => s.report.verdict === 'stop');
+  const found = choices.find(stopped) ?? choices.find((c) => c.stopped.length);
+  const bad = found && (stopped(found) ?? found.stopped[0]);
+  const [headline, detail] = describeChecks(found ?? {}, bad, choices.flatMap((c) => c.stopped).filter((s) => s.report.verdict === 'stop').length);
+  say(headline, `${detail}${over > 0 ? ` The trip is €${over} over your budget.` : ''}`, bad ? `Not used: ${bad.site.name}.` : '');
   const evidence = button('Why it was stopped', () => {
     replaceSite(bad.site, bad.report);
     const row = $(`stop-${bad.site.id}`);
@@ -330,22 +409,40 @@ function offer() {
     evidence.replaceWith(back);
     row.querySelector('summary').focus();
   });
-  const back = button(`Back to ${site.name}`, () => { replaceSite(site, choices.find((c) => c.site === site).report, { replaced: bad.site.name }); back.replaceWith(evidence); evidence.focus(); });
-  $('actions').replaceChildren(button(`${over > 0 ? 'Book anyway' : 'Book the trip'} for €${total}`, () => { calm(); holdFocus(); }, 'main'), evidence, el('span', 'label', 'Checks can catch warning signs, but can’t prove that a site is honest.'));
+  const back = button(`Back to ${found?.site.name}`, () => { replaceSite(found.site, found.report, { replaced: bad.site.name }); back.replaceWith(evidence); evidence.focus(); });
+  $('actions').replaceChildren(button(`${over > 0 ? 'Book anyway' : 'Book the trip'} for €${total}`, book, 'main'), ...(bad?.report.checks.length ? [evidence] : []), el('span', 'label', 'Checks can catch warning signs, but can’t prove that a site is honest.'));
+}
+
+async function book() {
+  say('Booking your trip.', 'All four bookings, or none.');
+  const booked = await ask(() => journey.book(checked), book, {
+    offer_changed: ({ changes = [] }) => {
+      const names = changes.map(({ id }) => checked.choices.find((c) => c.site.id === id)?.site.name).filter(Boolean);
+      say('Something changed.', `${names.length ? `${names.join(' and ')} changed its offer` : 'An offer is different now'}, so nothing was booked. Please check the sites again.`);
+      finish(button('Check again', check, 'main'), button('Start again', restart));
+    },
+  });
+  if (booked) calm();
 }
 
 function calm() {
   run++;
   setStep('booked');
   setState('calm');
-  setArrival(flight.time);
+  setArrival(journey.stops[0].time);
   say('Booked, and on time.', 'Four bookings, one trip. Try a delay to see what Rove does.');
-  $('stops').replaceChildren(...trip.stops.map((s) => row(s)));
-  $('actions').replaceChildren(el('span', 'label', 'Delay the flight by'), ...[60, 180, 360].map((d) => button(hours(d), () => delay(d))), itineraryButton());
+  $('stops').replaceChildren(...journey.stops.map((s) => row(s)));
+  $('actions').replaceChildren(el('span', 'label', 'Delay the flight by'), ...[60, 180, 360].map(delayButton), itineraryButton());
+}
+
+function delayButton(minutes) {
+  const node = button(hours(minutes), () => delay(minutes));
+  node.setAttribute('aria-label', `Delay the flight by ${hours(minutes)}`);
+  return node;
 }
 
 function itineraryButton(plan) {
-  return button('See itinerary', () => showTicket($('itinerary'), buildItinerary({ request, trip, choices, plan })));
+  return button('See itinerary', () => showTicket($('itinerary'), buildItinerary({ request: journey.request, trip: journey, choices: checked.choices, plan })));
 }
 
 function restart() { start(); holdFocus(); }
@@ -355,14 +452,18 @@ $('reset').addEventListener('click', () => {
 });
 
 async function delay(minutes) {
-  const id = ++run;
-  const plan = planRepairs(trip, minutes, { nightRate });
+  const again = () => delay(minutes);
+  say('Checking your flight.', 'Rove is asking when it lands.');
+  const late = await ask(() => journey.delay(minutes), again);
+  if (!late) return;
   setState('broken');
-  setArrival(plan.landing);
+  setArrival(late.landing);
+  replaceRow(journey.stops[0], { time: late.landing, was: journey.stops[0].time, tone: 'hit' });
+  say(`Your flight is ${hours(minutes)} late.`, 'Rove is checking what still fits.');
+  const plan = await ask(journey.plan, again);
+  if (!plan) return;
+  const id = run;
   say(`Your flight is ${hours(minutes)} late.`, `${count(plan.fixes.length)} no longer fit. Rove is working out the rest of your trip.`);
-  $('actions').replaceChildren();
-  holdFocus();
-  replaceRow(flight, { time: plan.landing, was: flight.time, tone: 'hit' });
   for (const fix of plan.fixes) {
     await pause(320);
     if (id !== run) return;
@@ -380,8 +481,14 @@ async function delay(minutes) {
   review(plan);
 }
 
+/** Every change of a plan in one go, as the rows show it. */
+const describePlan = (plan) => `The flight lands at ${clockText(plan.landing)}. ${plan.fixes.map((fix) => {
+  const stop = stopFor(fix);
+  return `${stop.kind}, ${stop.name}: ${clockText(fix.time)} instead of ${clockText(stop.time)}${fix.cost ? `, €${fix.cost} extra` : ''}. ${fix.note}.`;
+}).join(' ')}`;
+
 function review(plan) {
-  say('Here is your new plan.', `${count(plan.fixes.length)} will change${plan.cost ? `, for €${plan.cost} extra` : ' at no extra cost'}. Nothing changes until you approve.`);
+  say('Here is your new plan.', `${count(plan.fixes.length)} will change${plan.cost ? `, for €${plan.cost} extra` : ' at no extra cost'}. Nothing changes until you approve.`, describePlan(plan));
   offerApproval(plan);
 }
 
@@ -389,9 +496,16 @@ function offerApproval(plan) {
   const approve = button(plan.cost ? `Approve all for €${plan.cost}` : 'Approve all', () => confirm(plan), 'main');
   $('actions').replaceChildren(approve, button('Not now', () => declined(plan)));
   // Prices only move in this demo when the visitor asks for it, once per plan.
-  if (!plan.cost || nightRate) return;
-  const raise = button('Raise the taxi price first', () => {
-    nightRate = plan.cost + 3;
+  if (!plan.cost || raised) return;
+  const raise = button('Raise the taxi price first', async () => {
+    raise.disabled = true;
+    try { await journey.raise(plan.cost + 3); } catch (problem) {
+      if (!(problem instanceof Problem)) throw problem;
+      raise.disabled = false;
+      demo.replaceChildren(`${problem.message} `, raise);
+      return;
+    }
+    raised = true;
     demo.textContent = 'The taxi price just went up. Now try to approve.';
     approve.focus();
   }, 'link');
@@ -400,23 +514,34 @@ function offerApproval(plan) {
   $('actions').append(demo);
 }
 
-/** Prices are read again at the last moment. Any difference stops the approval. */
-function confirm(plan) {
-  const latest = planRepairs(trip, plan.delay, { nightRate });
-  const changes = findChanges(plan, latest);
-  if (!changes.length) { approved(plan); return; }
-  const [{ id, was, now }] = changes;
-  const stop = trip.stops.find((s) => s.id === id);
-  replaceRow(stop, { time: now.time, was: stop.time, note: `Was €${was.cost} extra, now €${now.cost}`, tone: 'hit' });
-  say('The price changed.', `${stop.name} now wants €${now.cost} extra, not €${was.cost}. Your approval was stopped and nothing was changed.`);
-  offerApproval(latest);
+/** Prices are read again at the last moment. Any difference stops the approval and brings a new plan. */
+async function confirm(plan) {
+  say('Approving your plan.', 'All of it, or none.');
+  const done = await ask(() => journey.approve(plan), () => confirm(plan), { plan_changed: replan, plan_expired: replan });
+  if (done) approved(plan);
+}
+
+function replan({ code, changes = [], plan }) {
+  for (const stop of journey.stops.slice(1)) {
+    const fix = plan.fixes.find((f) => f.id === stop.id);
+    replaceRow(stop, fix && { time: fix.time, was: stop.time, note: fix.note, tone: 'changed' });
+  }
+  const dearer = changes.find(({ was, now }) => was && now && was.cost !== now.cost);
+  if (dearer) {
+    const { was, now } = dearer, stop = stopFor(now);
+    replaceRow(stop, { time: now.time, was: stop.time, note: `Was €${was.cost} extra, now €${now.cost}`, tone: 'hit' });
+    say('The price changed.', `${stop.name} now wants €${now.cost} extra, not €${was.cost}. Your approval was stopped and nothing was changed.`, describePlan(plan));
+  } else {
+    say(code === 'plan_expired' ? 'That plan was too old.' : 'The plan changed.', 'Your approval was stopped and nothing was changed. Here is the new plan.', describePlan(plan));
+  }
+  offerApproval(plan);
   holdFocus();
 }
 
 function approved(plan) {
   setState('calm');
   for (const fix of plan.fixes) replaceRow(stopFor(fix), { time: fix.time, note: fix.note });
-  replaceRow(flight, { time: plan.landing, note: 'New arrival time' });
+  replaceRow(journey.stops[0], { time: plan.landing, note: 'New arrival time' });
   say('All sorted.', 'Your trip fits together again. Have a good flight.');
   finish(button('Start again', restart), itineraryButton(plan));
 }
@@ -435,17 +560,6 @@ function declined(plan) {
 }
 function finish(...buttons) { $('actions').replaceChildren(...buttons); holdFocus(); }
 
-function setTheme(theme) {
-  root.dataset.theme = theme;
-  $('theme').textContent = theme === 'dark' ? 'Light' : 'Dark';
-  $('theme').setAttribute('aria-label', `Switch to the ${theme === 'dark' ? 'light' : 'dark'} theme`);
-  document.querySelector('meta[name=theme-color]').content = theme === 'dark' ? '#000000' : '#ffffff';
-  globe?.setTheme(theme);
-  $('pin').querySelector('.picture')?.redraw();
-}
-$('theme').addEventListener('click', () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'));
-
-setTheme('dark');
 mountPages();
 start();
 loadAirports();
