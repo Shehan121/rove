@@ -2,7 +2,7 @@
 
 **Roam freely.** A travel agent that plans a trip, checks each site before sharing your details, and repairs the plan when a flight is delayed.
 
-> Status: early development. The frontend covers the whole journey with sample data. One agent plans trips from a description, compares places to stay and checks sites, using the visitor's own AI key. The backend can serve the sample offers, start, read and reset a trip, delay its flight and plan the repairs, but the page doesn't use it yet. The demo travel sites are being added one at a time.
+> Status: early development. The frontend covers the whole journey with sample data. One agent plans trips from a description, compares places to stay and checks sites, using the visitor's own AI key. The backend can serve the sample offers, start, read and reset a trip, delay its flight, plan the repairs and approve them, but the page doesn't use it yet. The demo travel sites are being added one at a time.
 
 ## Run it
 

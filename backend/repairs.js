@@ -1,5 +1,5 @@
 // What happens when the flight is late. No HTTP here, as in routes.js.
-import { isNextDay, planRepairs } from '../js/trip.js';
+import { findChanges, isNextDay, planRepairs } from '../js/trip.js';
 import { failure, moment, noTrip, wrongStep } from './replies.js';
 import { findTable } from './sites.js';
 import { secret } from './store.js';
@@ -23,6 +23,15 @@ function workOut(trip, free) {
   if (time === null) return null;
   const moved = time === dinner.time ? dinner : { ...dinner, time, note: isNextDay(time) ? 'Another table tomorrow' : 'Later table tonight' };
   return { ...plan, fixes: plan.fixes.map((fix) => (fix === dinner ? moved : fix)) };
+}
+
+/** What an approved plan changed, and what the trip costs now. */
+function writeReceipt({ stops, booking, plan }, approvedAt) {
+  const changed = plan.fixes.map(({ id, time, cost, note }) => {
+    const stop = stops.find((s) => s.id === id);
+    return { id, name: stop.name, was: stop.time, now: time, cost, note };
+  });
+  return { planId: plan.planId, approvedAt, landing: plan.landing, changed, booked: booking.total, extra: plan.cost, total: booking.total + plan.cost };
 }
 
 const noTable = () => failure(502, 'site_unavailable', 'The restaurant has no free table. Please try again.', { siteId: 'mesa-nove' });
@@ -57,6 +66,29 @@ export function createRepairRoutes(store, { now = Date.now, free } = {}) {
       if (trip.status !== 'booked' || !trip.delay) return wrongStep('There is no delay to repair.');
       const plan = workOut(trip, free);
       return plan ? { status: 201, body: savePlan(trip.tripId, plan) } : noTable();
+    },
+
+    'POST /trips/:tripId/plans/:planId/approval': ({ params, body }) => {
+      const trip = store.getTrip(params.tripId);
+      if (!trip) return noTrip();
+      if (typeof body?.expectedCost !== 'number') return failure(400, 'bad_request', 'Send expectedCost, the price on the button.');
+      const approved = ({ receipt }) => ({ status: 200, body: { status: 'repaired', receipt } });
+      if (trip.receipt?.planId === params.planId) return approved(trip); // pressed twice
+      if (trip.status !== 'booked' || !trip.delay) return wrongStep(trip.status === 'repaired' ? 'This trip is already repaired.' : 'There is no delay to repair.');
+
+      // Work it out again, so the visitor only ever approves what they saw. Nothing here waits, so two presses can't overlap.
+      const latest = workOut(trip, free);
+      if (!latest) return noTable();
+      const seen = trip.plan?.planId === params.planId ? trip.plan : null;
+      const changes = seen ? findChanges(seen, latest) : [];
+      const refuse = (code, message) => failure(409, code, message, { changes, plan: savePlan(trip.tripId, latest) });
+      if (!seen || changes.length || body.expectedCost !== seen.cost) return refuse('plan_changed', 'The plan changed, so nothing was approved.');
+      if (Date.parse(seen.expires) <= now()) return refuse('plan_expired', 'That plan is too old, so nothing was approved.');
+
+      return approved(store.updateTrip(trip.tripId, (draft) => {
+        draft.receipt = writeReceipt(draft, moment(now()));
+        draft.status = 'repaired';
+      }));
     },
 
     'PUT /trips/:tripId/night-rate': ({ params, body }) => {

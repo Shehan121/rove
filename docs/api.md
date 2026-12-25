@@ -372,17 +372,18 @@ The reply, `200`, repeats the body. It affects this trip only, and leaves the pl
 ```
 
 - **Pressed twice:** a plan that is already approved returns the same receipt, and changes nothing more.
+- `stops` and `booking` keep the original times and prices. The receipt holds every change.
 - **A site can't be reached:** `site_unavailable`, and no booking changes.
 - **The plan is different now:** `plan_changed`, and no booking changes. An older `planId` or a wrong `expectedCost` gets this too.
 - **The plan is too old:** `plan_expired`, and no booking changes.
 
-Both plan errors carry a new `plan`, ready to approve, so the page doesn't have to ask for one. `changes` is the result of `findChanges`. It can be empty, for example when a plan expired but the prices stayed the same.
+Both plan errors carry a new `plan`, ready to approve, so the page doesn't have to ask for one. `changes` is the result of `findChanges`. It can be empty, for example when a plan expired but the prices stayed the same, or when an older `planId` was sent.
 
 ```json
 {
   "error": {
     "code": "plan_changed",
-    "message": "A price changed, so nothing was approved.",
+    "message": "The plan changed, so nothing was approved.",
     "changes": [
       {
         "id": "transfer",
