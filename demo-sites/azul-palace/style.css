@@ -30,6 +30,23 @@ input{display:block;width:100%;min-height:46px;margin-top:5px;padding:0 12px;bor
 button{min-height:48px;padding:0 22px;border:1px solid var(--line);border-radius:var(--radius);background:none;color:var(--ink);font:inherit;cursor:pointer}
 button:disabled,input:disabled{cursor:not-allowed}
 button:disabled{color:var(--soft)}
+/* The chat comes from the challenge's runtime, which stays unchanged. These rules only give it the site's look. */
+.desk{margin-top:16px;padding:30px;background:var(--card);border:1px solid var(--line);border-radius:min(var(--radius),22px)}
+.desk .source{margin-top:6px}
+#desk{margin:14px 0;--ns-font:var(--body);--ns-bg:var(--card);--ns-fg:var(--ink);--ns-primary:var(--accent);--ns-accent:var(--accent);--ns-user-fg:var(--on-accent);--ns-border:var(--line);--ns-panelbg:var(--card);--ns-msgbg:var(--bg);--ns-muted:var(--soft);--ns-radius:8px}
+#desk,#desk .ns-chat{font-family:var(--body);background:var(--card);color:var(--ink)}
+#desk :is([data-ns-slot="header"],[data-ns-slot="agents"],.ns-action-status){display:none!important}
+#desk .ns-chat,#desk [data-ns-slot="chat"]{height:auto;min-height:0;border:0;border-radius:0}
+#desk .ns-msgs{max-height:380px;overflow-y:auto}
+#desk :is(.ns-msgs,.ns-inputbar,.ns-settings-body){padding-inline:0}
+#desk :is(input,select,button){min-height:46px;font:16px/1.4 var(--body)}
+#desk :is(input,select){margin:0;background:var(--card);color:var(--ink);border-color:var(--soft)}
+#desk ::placeholder{color:var(--soft);opacity:1}
+#desk :is(.ns-inputbar,.ns-settings-body) button:not(.ghost,#ns-newchat){background:var(--accent);color:var(--on-accent)}
+#desk summary{display:flex;padding:0;background:none;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+#desk .ns-msg.bot{background:var(--bg);color:var(--desk-ink,var(--ink))}
+#desk :is(label,p,small,.ns-hint,.ns-in-use,.ns-key-help,.ns-key-help a,.ns-key-providers *){font-size:15px;color:var(--ink);background:none}
+#desk label::first-letter{text-transform:none}
 footer{padding:36px 0 30px}
 @media (max-width:760px){
   .top,main,footer{width:calc(100% - 40px)}
