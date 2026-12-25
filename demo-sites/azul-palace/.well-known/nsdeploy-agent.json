@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "azul_palace_desk",
+  "front_man": "azul_palace",
+  "available": false,
+  "reason": "This is a static bundle; a public MCP facade requires an application host."
+}

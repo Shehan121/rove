@@ -1,0 +1,74 @@
+{
+  "brand": "Tejo Cars (fictional demo)",
+  "networks": [
+    {
+      "name": "tejo_cars_desk",
+      "front_man": "tejo_cars",
+      "hocon": "./tejo_cars_desk.network.json",
+      "description": "Ask Tejo Cars, a fictional demo transfer company, for the price of a ride from Lisbon airport at any time, night rate included.",
+      "tags": [
+        "agentified-website",
+        "fictional-demo",
+        "travel",
+        "transfer"
+      ],
+      "sample_queries": [
+        "How much is a pickup at 18:40?",
+        "What does it cost if I land at 22:00?",
+        "What is your refund policy?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "This site calls no others. Any site's agent may call it and gets its read-only facts."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "tejo_cars_desk",
+    "front_man": "tejo_cars",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "tejo_cars_desk",
+        "front_man": "tejo_cars",
+        "aliases": [
+          "tejo_cars_desk",
+          "tejo_cars"
+        ],
+        "url": "tejo_cars_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_transfer"
+    ]
+  }
+}

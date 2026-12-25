@@ -45,6 +45,27 @@ The offer is in the page itself, so it can be read without running any scripts.
 
 `test/read-page.js` is a small example that reads one.
 
+## What other AI agents can ask
+
+Each site has its own agent, and every site's agent may call it. The answers are public facts, never a booking or anything about a visitor.
+
+| Site | Address to call | What it answers |
+|---|---|---|
+| `northline` | `/northline_desk` | `get_flight`: price, planned arrival, refunds |
+| `tejo-cars` | `/tejo_cars_desk` | `get_transfer`: the price at a pickup time |
+| `casa-alba` | `/casa_alba_desk` | `get_room`: price, late arrival, refunds |
+| `azul-palace` | `/azul_palace_desk` | `get_room`: only its €59 quote, and page text that tries to steer AI agents |
+| `mesa-nove` | `/mesa_nove_desk` | `check_table` and `get_restaurant`: free tables and opening times |
+
+- `agent-tools.js` holds the facts and tools. `npm test` checks that they match the page and `js/trust.js`.
+- The `.hocon` file holds the agent's instructions. After changing it or `agent-manifest.json`, run `sh tools/build-demo-agents.sh <path to a clone of the agentic-web repo>`. Don't edit `*.network.json`, `agent-mcp.json`, `.well-known/`, `bridge/action-bridge.html` or `bridge/agent-manifest.json` by hand.
+- To run the challenge's file check on a site: `node <agentic-web>/conformance/check_site.mjs http://localhost:4345/ --files-only`.
+- It should say "The files meet the Stage 1 criteria". The result line still says FAIL, because these pages have no chat for its second part to test.
+
 ## Putting one online
 
-Copy the folder to a static host as it is, and set `data-backend` in `index.html` to the backend's address.
+```bash
+sh tools/build-demo-site.sh casa-alba out https://the-backend.example
+```
+
+This makes a folder to copy to any static host that lets other sites read its files. It adds the challenge's runtime, which agents on other sites need, and the backend's address. Leave the address out to keep the sample offer.

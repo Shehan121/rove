@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "northline_desk",
+      "front_man": "northline",
+      "aliases": [
+        "northline_desk",
+        "northline"
+      ],
+      "url": "northline_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
