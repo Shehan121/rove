@@ -1,12 +1,10 @@
 // What each request in docs/api.md does. Reading and sending is in app.js, so there is no HTTP here.
 import { readRequest, addDays } from '../js/request.js';
 import { route } from './sample.js';
+import { failure, moment, noTrip } from './replies.js';
+import { createRepairRoutes } from './repairs.js';
 
-/** Every error has this shape. The page acts on `code` and may show `message`. */
-export const failure = (status, code, message, extra) => ({ status, body: { error: { code, message, ...extra } } });
-
-const noTrip = () => failure(404, 'not_found', 'This trip has ended. Please start again.');
-const moment = (ms) => new Date(ms).toISOString().replace(/\.\d+/, '');
+export { failure };
 
 const start = ({ tripId, flightRef, status, request, stops, expires }) => ({ tripId, flightRef, status, request, stops, expires: moment(expires) });
 const everything = (trip) => ({ ...start(trip), check: trip.check, booking: trip.booking, delay: trip.delay, plan: trip.plan, receipt: trip.receipt });
@@ -48,5 +46,7 @@ export function createRoutes(store, { now = Date.now } = {}) {
       const trip = store.resetTrip(params.tripId);
       return trip ? { status: 200, body: start(trip) } : noTrip();
     },
+
+    ...createRepairRoutes(store, { now }),
   };
 }

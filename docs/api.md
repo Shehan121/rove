@@ -287,6 +287,14 @@ Reply, `200`. The real reply has four `choices`; only the hotel is shown here. `
 
 `delay` is `0` and `landing` equals `scheduled` when the flight is on time.
 
+A 6-hour delay lands after midnight. `landing` goes past 1440 and `day` stays the planned day, so this is 00:05 on 8 January:
+
+```json
+{ "name": "Northline 204", "day": "2027-01-07", "scheduled": 1085, "landing": 1445, "delay": 360 }
+```
+
+To notice a delay, ask every 30 seconds while the page is visible, and again when the visitor comes back to it. Replies can arrive out of order, so ignore one that was asked for before the reply already shown.
+
 `PUT /trips/{tripId}/delay` is the demo control. `delay` must be `60`, `180` or `360`.
 
 ```json

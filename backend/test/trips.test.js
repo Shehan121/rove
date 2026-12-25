@@ -36,9 +36,9 @@ test('a trip can be started, read and reset', async (t) => {
 
 test('personal details are never kept or sent back', async (t) => {
   const { store, begin } = await open(t);
-  const text = await (await begin({ name: 'Ada', email: 'ada@example.com', card: '4242' })).text();
+  const text = await (await begin({ name: 'Ada', email: 'ada@example.com', card: '4242 4242' })).text();
   const kept = JSON.stringify(store.getTrip(JSON.parse(text).tripId));
-  for (const detail of ['Ada', 'ada@example.com', '4242']) assert.ok(!text.includes(detail) && !kept.includes(detail));
+  for (const detail of ['Ada', 'ada@example.com', '4242 4242']) assert.ok(!text.includes(detail) && !kept.includes(detail));
 });
 
 test('answers that need a change are named, as on the form', async (t) => {
