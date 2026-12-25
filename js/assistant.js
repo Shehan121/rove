@@ -86,7 +86,7 @@ function draw() {
   }, { passive: true });
   const frame = (now) => {
     const time = still.matches ? 0 : now, busy = app.querySelector('[data-turn-active="true"]');
-    const [r, g, b] = COLOURS[document.documentElement.dataset.theme].agree;
+    const [r, g, b] = COLOURS.agree;
     look = look.map((v, i) => v + ((still.matches ? 0 : goal[i]) - v) * 0.14);
     const shut = time && (time / 1000) % 4.6 < 0.14 ? 0.15 : 1, room = SIZE - 14, gap = room / GRID;
     ctx.clearRect(0, 0, SIZE, SIZE);
@@ -107,7 +107,6 @@ function draw() {
   requestAnimationFrame(frame);
   const again = () => requestAnimationFrame(frame);
   still.addEventListener('change', () => { if (!still.matches) again(); });
-  new MutationObserver(() => { if (still.matches) again(); }).observe(document.documentElement, { attributeFilter: ['data-theme'] });
 }
 
 async function start() {

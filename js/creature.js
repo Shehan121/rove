@@ -1,10 +1,7 @@
 // The four creatures as dots: their colours, shapes and eyes.
 export const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-export const COLOURS = {
-  dark: { calm: [255, 255, 255], agree: [255, 230, 0], object: [255, 84, 20] },
-  light: { calm: [10, 10, 10], agree: [222, 160, 0], object: [196, 60, 0] },
-};
+export const COLOURS = { calm: [255, 255, 255], agree: [255, 230, 0], object: [255, 84, 20] };
 
 // Each body gives a dot's size, 0 to 1, at x and y from -1 to 1.
 const inStar = (x, y) => {
