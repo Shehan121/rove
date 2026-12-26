@@ -1,6 +1,6 @@
 // Clicks through whole trips in Chrome, with the real page, backend and demo sites. Usage: npm run test-browser
 // When a test fails, a picture of the page is saved in test/browser/failed/.
-import test, { after, before } from 'node:test';
+import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -31,7 +31,7 @@ async function startRove({ off = [] } = {}) {
 }
 
 /** A test with its own Rove and its own page. Any error in the page fails it. */
-const journey = (name, { screen = DESKTOP, off }, work) => test(name, { timeout: 60_000 }, async () => {
+const journey = (name, { screen = DESKTOP, off }, work) => test(name, { timeout: 90_000 }, async () => {
   const rove = await startRove({ off });
   const page = await chrome.open(rove.address, screen);
   try {
@@ -74,18 +74,21 @@ async function wholeTrip(page, rove) {
   assert.deepEqual([rove.trip().status, rove.trip().receipt.total, rove.trips.length], ['repaired', 549, 1]);
 }
 
-journey('a whole trip on a computer', {}, wholeTrip);
-journey('a whole trip on a phone', { screen: PHONE }, wholeTrip);
-journey('a silent site is never used, and the trip goes on without it', { off: ['azul-palace'] }, async (page, rove) => {
-  await page.click('Plan my trip');
-  await headline(page, 'Azul Palace didn’t answer.');
-  await page.click('Book the trip for €534');
-  await headline(page, 'Booked, and on time.');
-  assert.equal(rove.trip().status, 'booked');
-});
-journey('without a safe hotel nothing can be booked', { off: ['casa-alba'] }, async (page, rove) => {
-  await page.click('Plan my trip');
-  await headline(page, 'No safe hotel right now.');
-  assert.deepEqual(await buttons(page), ['Check again']);
-  assert.notEqual(rove.trip().status, 'booked');
+// Each has its own Rove and its own private page, so three can run at once.
+describe('trips in Chrome', { concurrency: 3 }, () => {
+  journey('a whole trip on a computer', {}, wholeTrip);
+  journey('a whole trip on a phone', { screen: PHONE }, wholeTrip);
+  journey('a silent site is never used, and the trip goes on without it', { off: ['azul-palace'] }, async (page, rove) => {
+    await page.click('Plan my trip');
+    await headline(page, 'Azul Palace didn’t answer.');
+    await page.click('Book the trip for €534');
+    await headline(page, 'Booked, and on time.');
+    assert.equal(rove.trip().status, 'booked');
+  });
+  journey('without a safe hotel nothing can be booked', { off: ['casa-alba'] }, async (page, rove) => {
+    await page.click('Plan my trip');
+    await headline(page, 'No safe hotel right now.');
+    assert.deepEqual(await buttons(page), ['Check again']);
+    assert.notEqual(rove.trip().status, 'booked');
+  });
 });

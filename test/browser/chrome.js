@@ -49,13 +49,14 @@ export async function startChrome() {
 
   async function open(url, { width = 1280, height = 800, still = false } = {}) {
     const { browserContextId } = await send('Target.createBrowserContext');
-    const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId });
+    const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId, newWindow: true });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const ask = (method, params) => send(method, params, sessionId);
     const errors = [];
     listeners.set(sessionId, (method, params) => { if (method === 'Runtime.exceptionThrown') errors.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text); });
     await ask('Runtime.enable');
     await ask('Page.enable');
+    await ask('Emulation.setFocusEmulationEnabled', { enabled: true }); // Chrome pauses animations in a page that isn't in front
     await ask('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     if (still) await ask('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
 
@@ -65,7 +66,7 @@ export async function startChrome() {
       if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
       return result.value;
     };
-    /** Waits until a function in the page returns something, and gives it back. A reload in between is fine. */
+    /** Waits until a function in the page returns something, and gives it back. */
     const until = async (what, work, ...values) => {
       for (const end = Date.now() + WAIT; ;) {
         const answer = await run(work, ...values).catch(() => null);
@@ -92,7 +93,6 @@ export async function startChrome() {
     await ask('Page.navigate', { url });
     return {
       run, until, click, errors,
-      reload: () => ask('Page.reload'),
       picture: async () => Buffer.from((await ask('Page.captureScreenshot', { format: 'png' })).data, 'base64'),
       close: async () => { listeners.delete(sessionId); await send('Target.disposeBrowserContext', { browserContextId }); },
     };
