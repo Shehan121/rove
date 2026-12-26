@@ -32,6 +32,16 @@ test('a trip on the backend is the same as one on the sample data', async (t) =>
   assert.deepEqual(seen, await wholeTrip(sampleJourney(request)));
   assert.deepEqual([seen.booked, seen.landing, seen.newCost, seen.done], [534, 1265, 15, 'repaired']);
 });
+test('a trip knows whether this Rove has the demo controls', async (t) => {
+  const { address } = await backend(t);
+  assert.equal((await startJourney(request, address)).demo, true);
+  assert.equal(sampleJourney(request).demo, true, 'the sample data is itself a demo');
+  const off = await startBackend({ demo: false });
+  t.after(off.stop);
+  const strict = await startJourney(request, off.address);
+  assert.equal(strict.demo, false);
+  await assert.rejects(strict.delay(180), refused('not_found'), 'the control is gone, so nothing can make the flight late');
+});
 test('without an address nothing is asked, and the sample data is used', async () => {
   const journey = await startJourney(request, '', { get: () => assert.fail('asked') });
   assert.deepEqual([journey.sample, journey.instead], [true, undefined]);

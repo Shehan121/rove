@@ -22,6 +22,8 @@ services:
         value: "1"
       - key: ALLOWED_ORIGINS
         value: https://shehan121.github.io,https://rove-northline.onrender.com,https://rove-tejo-cars.onrender.com,https://rove-azul-palace.onrender.com,https://rove-casa-alba.onrender.com,https://rove-mesa-nove.onrender.com
+      - key: DEMO_CONTROLS # "off" takes away the delay and night rate controls, for a real product
+        value: "on"
       - key: SITES # the only addresses the trust checks read
         value: northline=https://rove-northline.onrender.com,tejo-cars=https://rove-tejo-cars.onrender.com,azul-palace=https://rove-azul-palace.onrender.com,casa-alba=https://rove-casa-alba.onrender.com,mesa-nove=https://rove-mesa-nove.onrender.com
 

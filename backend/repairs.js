@@ -5,6 +5,8 @@ import { findTable } from './sites.js';
 import { secret } from './store.js';
 
 export const DELAYS = [60, 180, 360]; // the demo's 1, 3 and 6 hours
+// The two requests that only a demo needs. A real product switches them off, and then they are not routes at all.
+export const DEMO_CONTROLS = ['PUT /trips/:tripId/delay', 'PUT /trips/:tripId/night-rate'];
 const PLAN_LIFETIME = 10 * 60 * 1000;
 
 /** The flight as the airline site and the page see it. */
@@ -36,13 +38,14 @@ function writeReceipt({ stops, booking, plan }, approvedAt) {
 
 const noTable = () => failure(502, 'site_unavailable', 'The restaurant has no free table. Please try again.', { siteId: 'mesa-nove' });
 
-export function createRepairRoutes(store, { now = Date.now, free } = {}) {
+/** `demo` keeps the controls in DEMO_CONTROLS. Without them a late flight can still be seen, but nothing here can make one. */
+export function createRepairRoutes(store, { now = Date.now, free, demo = true } = {}) {
   /** Saves a new plan on the trip. Only the newest one counts. */
   const savePlan = (tripId, plan) => store.updateTrip(tripId, (draft) => {
     draft.plan = { planId: secret('pln'), ...plan, expires: moment(now() + PLAN_LIFETIME) };
   }).plan;
 
-  return {
+  const routes = {
     'GET /flights/:flightRef': ({ params }) => {
       const trip = store.findByFlight(params.flightRef);
       return trip ? { status: 200, body: flightStatus(trip) } : failure(404, 'not_found', 'There is no flight with that reference.');
@@ -97,4 +100,6 @@ export function createRepairRoutes(store, { now = Date.now, free } = {}) {
       return store.updateTrip(params.tripId, (draft) => { draft.nightRate = nightRate; }) ? { status: 200, body: { nightRate } } : noTrip();
     },
   };
+  // Switched off, each demo control answers not_found like any unknown address.
+  return demo ? routes : Object.fromEntries(Object.entries(routes).filter(([name]) => !DEMO_CONTROLS.includes(name)));
 }

@@ -18,6 +18,12 @@ export function readOrigins(text) {
   });
 }
 
+/** Reads an on/off setting. A word it doesn't know stops the start, because a typo would quietly leave a demo control open. */
+export function readSwitch(name, text = 'on') {
+  if (!['on', 'off'].includes(text)) throw new Error(`${name}: write "on" or "off", not "${text}".`);
+  return text === 'on';
+}
+
 /** Finds the function for a request, and the values in its address. */
 function findRoute(routes, method, path) {
   const parts = path.split('/');
