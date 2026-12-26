@@ -37,6 +37,9 @@ test('a booked trip is never replaced, and a step never starts twice', () => {
   assert.match(refusal('delay', { stage: 'offer', booked: false }), /Nothing is booked/);
   assert.match(refusal('delay', { stage: 'repaired', booked: true }), /already delayed/);
   assert.equal(refusal('delay', { stage: 'booked', booked: true }), null);
+  // A Rove with the demo controls off has no flight to make late, whatever step the page is on.
+  assert.match(refusal('delay', { stage: 'booked', booked: true, demo: false }), /isn’t running the delay demo/);
+  assert.equal(refusal('start', { stage: 'plan', booked: false, demo: false }), null, 'a trip can still be planned');
 });
 test('the tools ask the page, and say so when it doesn’t answer', async () => {
   const [start, , look] = TRIP_TOOLS, asked = [];

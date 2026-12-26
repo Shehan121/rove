@@ -8,8 +8,8 @@ import { createRepairRoutes } from './repairs.js';
 
 export { failure };
 
-const start = ({ tripId, flightRef, status, request, stops, expires }) => ({ tripId, flightRef, status, request, stops, expires: moment(expires) });
-const everything = (trip) => ({ ...start(trip), check: trip.check, booking: trip.booking, delay: trip.delay, plan: trip.plan, receipt: trip.receipt });
+const start = ({ tripId, flightRef, status, request, stops, expires }, demo) => ({ tripId, flightRef, status, request, stops, expires: moment(expires), demo });
+const everything = (trip, demo) => ({ ...start(trip, demo), check: trip.check, booking: trip.booking, delay: trip.delay, plan: trip.plan, receipt: trip.receipt });
 
 /** Reads the answers as the form does, one day looser at each end because the visitor's time zone is unknown. */
 function readAnswers(answers, today) {
@@ -18,7 +18,7 @@ function readAnswers(answers, today) {
 }
 
 /** One entry per request: 'METHOD /path' and a function that returns { status, body }. A `:name` in the path becomes a parameter. */
-export function createRoutes(store, { now = Date.now, readOffers } = {}) {
+export function createRoutes(store, { now = Date.now, readOffers, demo = true } = {}) {
   return {
     'GET /health': () => ({ status: 200, body: { status: 'ok' } }),
 
@@ -36,21 +36,21 @@ export function createRoutes(store, { now = Date.now, readOffers } = {}) {
       }
       const { request, errors } = readAnswers({ from, to, day, budget }, moment(now()).slice(0, 10));
       if (!request) return failure(422, 'invalid_fields', 'Some answers need a change.', { fields: errors });
-      return { status: 201, body: start(store.createTrip(request)) };
+      return { status: 201, body: start(store.createTrip(request), demo) };
     },
 
     'GET /trips/:tripId': ({ params }) => {
       const trip = store.getTrip(params.tripId);
-      return trip ? { status: 200, body: everything(trip) } : noTrip();
+      return trip ? { status: 200, body: everything(trip, demo) } : noTrip();
     },
 
     'POST /trips/:tripId/reset': ({ params }) => {
       const trip = store.resetTrip(params.tripId);
-      return trip ? { status: 200, body: start(trip) } : noTrip();
+      return trip ? { status: 200, body: start(trip, demo) } : noTrip();
     },
 
     ...createCheckRoutes(store, { now, readOffers }),
     ...createBookingRoutes(store, { now, readOffers }),
-    ...createRepairRoutes(store, { now }),
+    ...createRepairRoutes(store, { now, demo }),
   };
 }

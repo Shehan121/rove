@@ -9,9 +9,10 @@ const BUSY = ['checking', 'booking', 'repairing', 'approving'];
 const euro = (n) => Math.round(n * 100) / 100;
 
 /** Why the agent can't do this now, or null. A booked trip is never replaced: only the visitor can start again. */
-export function refusal(act, { stage, booked }) {
+export function refusal(act, { stage, booked, demo = true }) {
   if (BUSY.includes(stage)) return 'Rove is still working on the page. Look again with website_get_trip in a moment.';
   if (act === 'start' && booked) return 'A trip is already booked in this demo. The visitor can press “Start again” or “Start the demo again” on the page.';
+  if (act === 'delay' && !demo) return 'This Rove isn’t running the delay demo, so the flight can’t be made late.';
   if (act === 'delay' && stage !== 'booked') return booked ? 'The flight was already delayed in this demo.' : 'Nothing is booked yet, so there is no flight to delay.';
   return null;
 }

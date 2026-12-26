@@ -28,7 +28,7 @@ export function sampleJourney(request) {
   let checked = null, late = 0, nightRate;
   const work = () => planRepairs(trip, late, { nightRate });
   return {
-    sample: true, request, stops: trip.stops,
+    sample: true, demo: true, request, stops: trip.stops, // the sample data is itself a demo
     offers: async () => offers,
     check: async () => { const choices = chooseSites(offers); checked = { choices, total: total(choices) }; return checked; },
     book: async () => ({ status: 'booked', total: checked.total }),
@@ -66,10 +66,10 @@ function connect(backend, { get = fetch, wait = 10_000 } = {}) {
 
 /** A trip on the backend. */
 async function liveJourney(request, ask) {
-  const { tripId, stops, request: accepted } = await ask('POST', '/trips', request);
+  const { tripId, stops, request: accepted, demo } = await ask('POST', '/trips', request);
   const send = (method, path, body) => ask(method, `/trips/${tripId}${path}`, body);
   return {
-    sample: false, request: accepted, stops,
+    sample: false, demo: demo !== false, request: accepted, stops,
     offers: async () => (await ask('GET', '/offers')).offers,
     check: () => send('POST', '/checks'),
     book: ({ checkId, total: expectedTotal }) => send('POST', '/bookings', { checkId, expectedTotal }),

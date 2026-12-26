@@ -120,10 +120,12 @@ The page decides what to do from `code`. `message` is a plain sentence that is s
     { "id": "hotel", "kind": "Hotel", "name": "Casa Alba", "time": 1155 },
     { "id": "dinner", "kind": "Dinner", "name": "Mesa Nove", "time": 1230 }
   ],
-  "expires": "2026-12-29T14:00:00Z"
+  "expires": "2026-12-29T14:00:00Z",
+  "demo": true
 }
 ```
 
+- `demo` says whether the two demo controls are there: delaying the flight and raising the taxi price. It is `true` unless the backend was started with `DEMO_CONTROLS=off`, and then both requests answer `not_found` and the page hides their buttons. Everything else works the same.
 - `status` goes `planned`, `checked`, `booked`, `repaired`.
 - `stops` is the original schedule and never changes, even after a repair. `buildItinerary` needs it that way.
 - The backend doesn't know the visitor's time zone. It accepts days from today to 331 days ahead in UTC, one day looser at each end than the form. The form keeps its own stricter rule.
@@ -300,7 +302,7 @@ A 6-hour delay lands after midnight. `landing` goes past 1440 and `day` stays th
 
 To notice a delay, ask every 30 seconds while the page is visible, and again when the visitor comes back to it. Replies can arrive out of order, so ignore one that was asked for before the reply already shown.
 
-`PUT /trips/{tripId}/delay` is the demo control. `delay` must be `60`, `180` or `360`.
+`PUT /trips/{tripId}/delay` is the demo control, and is there only while `demo` is true. `delay` must be `60`, `180` or `360`.
 
 ```json
 { "delay": 180 }
@@ -339,7 +341,7 @@ The reply, `200`, is the flight status above.
 
 ### Raise the taxi price
 
-`PUT /trips/{tripId}/night-rate` is the second demo control. It shows that a changed price stops an approval. `nightRate` is a whole number from 0 to 100.
+`PUT /trips/{tripId}/night-rate` is the second demo control, and is there only while `demo` is true. It shows that a changed price stops an approval. `nightRate` is a whole number from 0 to 100.
 
 ```json
 { "nightRate": 15 }

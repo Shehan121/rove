@@ -312,7 +312,7 @@ function look() {
 /** Rove's agent runs a step with the same code as the buttons. It answers with what the page shows afterwards, whatever happened. */
 async function drive(act, { day, budget, hours: late }) {
   if (act === 'look') return look();
-  const reason = refusal(act, { stage, booked });
+  const reason = refusal(act, { stage, booked, demo: journey?.demo ?? true });
   if (reason) return { ...look(), ok: false, reason };
   let request;
   if (act === 'start') {
@@ -481,9 +481,11 @@ function calm() {
   setStep('booked');
   setState('calm');
   setArrival(journey.stops[0].time);
-  say('Booked, and on time.', 'Four bookings, one trip. Try a delay to see what Rove does.');
+  // Without the demo controls the trip simply ends here, as a real booking would.
+  say('Booked, and on time.', journey.demo ? 'Four bookings, one trip. Try a delay to see what Rove does.' : 'Four bookings, one trip.');
   $('stops').replaceChildren(...journey.stops.map((s) => row(s)));
-  $('actions').replaceChildren(el('span', 'label', 'Delay the flight by'), ...[60, 180, 360].map(delayButton), itineraryButton());
+  const delays = journey.demo ? [el('span', 'label', 'Delay the flight by'), ...[60, 180, 360].map(delayButton)] : [];
+  $('actions').replaceChildren(...delays, itineraryButton());
 }
 
 function delayButton(minutes) {
@@ -550,7 +552,7 @@ function offerApproval(plan) {
   const approve = button(plan.cost ? `Approve all for €${plan.cost}` : 'Approve all', () => confirm(plan), 'main');
   $('actions').replaceChildren(approve, button('Not now', () => declined(plan)));
   // Prices only move in this demo when the visitor asks for it, once per plan.
-  if (!plan.cost || raised) return;
+  if (!plan.cost || raised || !journey.demo) return;
   const raise = button('Raise the taxi price first', async () => {
     raise.disabled = true;
     try { await journey.raise(plan.cost + 3); } catch (problem) {

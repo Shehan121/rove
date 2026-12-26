@@ -21,8 +21,8 @@ test('a trip can be started, read and reset', async (t) => {
   assert.equal(reply.status, 201);
   assert.match(trip.tripId, /^trp_[0-9a-f]{32}$/);
   assert.match(trip.flightRef, /^flt_[0-9a-f]{32}$/);
-  assert.deepEqual(Object.keys(trip), ['tripId', 'flightRef', 'status', 'request', 'stops', 'expires']);
-  assert.deepEqual([trip.status, trip.expires], ['planned', '2026-12-29T14:00:00Z']);
+  assert.deepEqual(Object.keys(trip), ['tripId', 'flightRef', 'status', 'request', 'stops', 'expires', 'demo']);
+  assert.deepEqual([trip.status, trip.expires, trip.demo], ['planned', '2026-12-29T14:00:00Z', true]);
   assert.deepEqual(trip.request, { from: 'New York', to: 'Lisbon', day: '2027-01-07', budget: 600 });
 
   store.updateTrip(trip.tripId, (draft) => { draft.status = 'booked'; draft.delay = 60; });
