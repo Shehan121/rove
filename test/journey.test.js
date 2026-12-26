@@ -129,10 +129,7 @@ for (const live of [true, false]) {
     await assert.rejects(journey.approve(plan), refused('plan_changed', (p) => { next = p.plan; return true; }), 'the raised price is remembered too');
     assert.deepEqual((await now()).plan, next);
     await journey.approve(next);
-    const done = await now();
-    assert.equal(done.repaired, true);
-    const seen = ({ landing, cost, fixes }) => ({ landing, cost, fixes: fixes.map(({ id, time, cost: each, note }) => [id, time, each, note]) });
-    assert.deepEqual(seen(done.plan), seen(next));
+    assert.deepEqual(await now(), { check, booked: true, delay: 180, plan: next, repaired: true });
   });
 }
 test('a live trip keeps only its id, and a stand-in trip stays one', async (t) => {

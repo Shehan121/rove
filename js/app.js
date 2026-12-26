@@ -96,7 +96,7 @@ let driven = false; // Rove's agent or a refresh, not the visitor's press, is ru
 
 // The trip is remembered for this tab only, so a refresh, or connecting an AI key, doesn't lose it. The page's address never holds it.
 const TRIP = 'rove-trip';
-const remember = (saved = journey.saved()) => { try { sessionStorage.setItem(TRIP, JSON.stringify(saved)); } catch { /* storage is off, so a refresh starts again */ } };
+const remember = (saved = { ...journey.saved(), raised }) => { try { sessionStorage.setItem(TRIP, JSON.stringify(saved)); } catch { /* storage is off, so a refresh starts again */ } };
 const forget = () => { try { sessionStorage.removeItem(TRIP); } catch { /* storage is off */ } };
 const remembered = () => { try { return JSON.parse(sessionStorage.getItem(TRIP)); } catch { return null; } };
 const replaceRow = (stop, options) => $(`stop-${stop.id}`).replaceWith(row(stop, options));
@@ -402,6 +402,7 @@ function useJourney(found) {
 
 /** After a refresh: opens the same trip and shows the step it was at. A trip that has ended gives the form. */
 async function resume(saved) {
+  raised = saved.raised === true;
   remember(saved); // still there if the backend is offline and the visitor refreshes again
   stage = 'checking';
   setStep('check');
@@ -419,7 +420,6 @@ async function resume(saved) {
     checked = sites;
     if (!checked) { await check(); return; }
     if (!paid) { showChoices(); offer(); return; }
-    booked = true;
     calm();
     if (repaired) { setArrival(plan.landing); pending = plan; approved(plan); return; }
     if (!plan) { if (late) await delay(late); return; }

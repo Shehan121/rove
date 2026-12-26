@@ -81,11 +81,7 @@ function liveJourney({ tripId, stops, request, demo, check, booking, delay, plan
     raise: (nightRate) => send('PUT', '/night-rate', { nightRate }),
     approve: ({ planId, cost: expectedCost }) => send('POST', `/plans/${planId}/approval`, { expectedCost }),
     saved: () => ({ tripId }),
-    // An approved plan is read from its receipt, which is what really changed.
-    soFar: () => ({
-      check: check ?? null, booked: Boolean(booking), delay: delay || null, repaired: Boolean(receipt),
-      plan: receipt ? { landing: receipt.landing, cost: receipt.extra, fixes: receipt.changed.map(({ id, now, cost, note }) => ({ id, time: now, cost, note })) } : plan ?? null,
-    }),
+    soFar: () => ({ check: check ?? null, booked: Boolean(booking), delay: delay || null, plan: plan ?? null, repaired: Boolean(receipt) }),
   };
 }
 

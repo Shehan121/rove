@@ -75,8 +75,8 @@ async function wholeTrip(page, rove) {
   assert.deepEqual([rove.trip().status, rove.trip().receipt.total, rove.trips.length], ['repaired', 549, 1]);
 }
 
-/** What the visitor sees of the trip. */
-const view = (page) => page.run(() => ({ step: document.documentElement.dataset.step, state: document.documentElement.dataset.state, rows: [...document.querySelectorAll('#stops > *')].map((row) => row.className), words: ['headline', 'detail', 'route', 'stops', 'actions'].map((id) => document.getElementById(id).innerText) }));
+/** What the visitor sees of the trip, and what Rove's agent is told about it. */
+const view = (page) => page.run(async () => ({ agent: await (() => { const detail = { act: 'look', args: {} }; document.dispatchEvent(new CustomEvent('rove:drive', { detail })); return detail.answer; })(), step: document.documentElement.dataset.step, state: document.documentElement.dataset.state, rows: [...document.querySelectorAll('#stops > *')].map((row) => row.className), words: ['headline', 'detail', 'route', 'stops', 'actions'].map((id) => document.getElementById(id).innerText) }));
 async function sameAfterRefresh(page, words) {
   const before = await view(page);
   await page.reload();
@@ -96,7 +96,16 @@ async function refreshing(page) {
   await page.click('Delay the flight by 3 hours');
   await headline(page, 'Here is your new plan.');
   await sameAfterRefresh(page, 'Here is your new plan.');
+  await page.click('Raise the taxi price first');
+  await page.until('the raised price', () => document.getElementById('actions').textContent.includes('just went up'));
+  await page.reload();
   await page.click('Approve all for €12');
+  await headline(page, 'The price changed.');
+  await page.reload();
+  await headline(page, 'Here is your new plan.');
+  await sameAfterRefresh(page, 'Here is your new plan.');
+  assert.doesNotMatch((await view(page)).words.join(), /Raise the taxi price/, 'it is raised once per trip');
+  await page.click('Approve all for €15');
   await headline(page, 'All sorted.');
   await sameAfterRefresh(page, 'All sorted.');
   await page.click('Start again');
