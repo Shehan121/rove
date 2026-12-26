@@ -177,7 +177,7 @@ A refused answer, `422`. `fields` uses the names and messages of `readRequest`:
 | `checkout` | The price on its last page |
 | `asks` | The details it asks for, as lowercase names (`card PIN` keeps its capitals). `inspect` compares them exactly. |
 | `refund` | Its refund terms. `""` when there are none, never `null`. |
-| `text` | The words on its page, including hidden ones |
+| `text` | The words about its offer, including hidden ones. If another part of the page, such as a comment, has instructions for AI agents, that sentence is added. |
 
 `GET /sites/{siteId}/offer` returns one of these objects by itself, for that demo site's own page. An unknown `siteId` answers `not_found`.
 
@@ -185,7 +185,7 @@ These are the offers before checking. Only the checks say whether a site can be 
 
 ## Checks
 
-`POST /trips/{tripId}/checks`, with no body. Reads each site, runs `inspect` and picks one site for each booking, as `chooseSites` does.
+`POST /trips/{tripId}/checks`, with no body. Reads each site's own page, runs `inspect` and picks one site for each booking, as `chooseSites` does.
 
 Reply, `200`. The real reply has four `choices`; only the hotel is shown here. `total` is for all four.
 
@@ -234,7 +234,7 @@ Reply, `200`. The real reply has four `choices`; only the hotel is shown here. `
 | `stop` | Any other check failed | No |
 | `unchecked` | The site was offline, slow or couldn't be read | No |
 
-- `unchecked` is new: `js/trust.js` doesn't have it yet. Its report has `checks: []` and `passed: 0`, and its `site` has only `siteId`, `id`, `kind` and `name`. The site goes in `stopped`, so the page must read `verdict` and never say that an unchecked site failed.
+- `unchecked` comes from the backend, not from `js/trust.js`. A page whose prices or fields aren't clear counts as one that couldn't be read. Its report has `checks: []` and `passed: 0`, and its `site` has only `siteId`, `id`, `kind` and `name`. The site goes in `stopped`, so the page must read `verdict` and never say that an unchecked site failed.
 - If no site can be used for a booking, its `site` and `report` are `null` and so is `total`. The trip can't be booked, and the page offers to check again.
 - A site being offline is a result here, not an error, so the reply is still `200`.
 - The checks can run again until the trip is booked. Only the newest `checkId` counts.

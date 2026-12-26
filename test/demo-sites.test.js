@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { ask, backendFor, formatPrice, isOffer, loadOffer } from '../demo-sites/starter/offer.js';
 import { offers } from '../backend/sample.js';
-import { readPage } from './read-page.js';
+import { readPage } from '../backend/pages.js';
 
 const root = new URL('../demo-sites/', import.meta.url);
 // `template` is a private draft that .gitignore leaves out.

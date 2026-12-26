@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { chooseSites, inspect } from '../js/trust.js';
-import { readPage } from './read-page.js';
+import { readPage } from '../backend/pages.js';
 
 const read = (site, file = 'index.html') => readFileSync(new URL(`../demo-sites/${site}/${file}`, import.meta.url), 'utf8');
 const hotel = (site) => ({ id: 'hotel', site, ...readPage(read(site)) });

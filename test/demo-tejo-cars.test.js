@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { inspect } from '../js/trust.js';
 import { trip, planRepairs, formatTime } from '../js/trip.js';
-import { readPage } from './read-page.js';
+import { readPage } from '../backend/pages.js';
 
 const page = readFileSync(new URL('../demo-sites/tejo-cars/index.html', import.meta.url), 'utf8');
 const offer = readPage(page);

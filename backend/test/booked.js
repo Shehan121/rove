@@ -14,7 +14,7 @@ export async function withServer(t, { readOffers } = {}) {
     return { status: reply.status, body: await reply.json() };
   };
   const start = () => store.createTrip({ from: 'New York', to: 'Lisbon', day: '2027-01-07', budget: 600 });
-  /** Saves the checks reply in docs/api.md. Use the real request here once it exists (#22). */
+  /** Saves the checks directly, so a test can name them or change them in the middle of another request. */
   const check = (trip = start(), checkId = 'chk_1') => store.updateTrip(trip.tripId, (draft) => {
     const choices = chooseSites(store.getOffers());
     draft.check = { checkId, checkedAt: '2026-12-28T14:00:00Z', total: choices.reduce((sum, c) => sum + c.site.quote, 0), choices };

@@ -44,7 +44,14 @@ The offer is in the page itself, so it can be read without running any scripts.
 | `data-offer="refund"` | The refund terms, empty when the site gives none |
 | `data-offer="text"` | The page's words, including any that visitors can't see |
 
-`test/read-page.js` is a small example that reads one.
+`backend/pages.js` reads them, for the trust checks and before every booking. It is strict, so a page can't say one thing to a machine and another to a visitor:
+
+- Each mark must be there once, and not in a comment.
+- A price must be a whole number in `value`, and the same as the price it shows, such as `€94` or `Free`.
+- Each `data-ask` must match the label beside it, and every field on the page must have one.
+- The whole page is searched for instructions to AI agents, including comments and attributes.
+
+A page that breaks one of the first three is "unchecked", and Rove won't book it. The backend's log says why.
 
 ## What other AI agents can ask
 
