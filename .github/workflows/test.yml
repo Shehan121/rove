@@ -47,7 +47,7 @@ jobs:
       - name: The challenge check passes
         run: |
           sh tools/build-site.sh site "${GITHUB_SHA::10}"
-          python3 tools/serve.py 4330 site &
+          node tools/serve.mjs 4330 site &
           curl -sf --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null http://localhost:4330/
           node "$KIT/conformance/check_site.mjs" http://localhost:4330/ --local-site
       - name: The challenge check passes on every demo site
@@ -56,7 +56,7 @@ jobs:
           port=4341
           for site in northline tejo-cars azul-palace casa-alba mesa-nove; do
             sh tools/build-demo-site.sh "$site" "built-$site"
-            python3 tools/serve.py "$port" "built-$site" &
+            node tools/serve.mjs "$port" "built-$site" &
             curl -sf --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null "http://localhost:$port/"
             echo "::group::$site"
             node "$KIT/conformance/check_site.mjs" "http://localhost:$port/" --local-site || failed="$failed $site"

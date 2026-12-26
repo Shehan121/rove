@@ -1,25 +1,20 @@
 // Serves each demo site at its own address on this computer, because Rove treats every address as a separate site.
 // Usage: npm run demo-sites
-import { createServer } from 'node:http';
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
-import { extname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isTaken, serveFolder } from './files.mjs';
 
+const repo = fileURLToPath(new URL('../', import.meta.url));
+const folderOf = (name) => fileURLToPath(new URL(`../demo-sites/${name}/`, import.meta.url));
 const PORTS = { northline: 4341, 'tejo-cars': 4342, 'azul-palace': 4343, 'casa-alba': 4344, 'mesa-nove': 4345, starter: 4349 };
-const repo = new URL('../', import.meta.url);
-const TYPES = { '.mjs': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml' };
+export const SITES = Object.entries(PORTS).filter(([name]) => existsSync(folderOf(name))).map(([name, port]) => ({ name, port }));
 
-for (const [name, port] of Object.entries(PORTS)) {
-  const folder = new URL(`../demo-sites/${name}/`, import.meta.url);
-  if (!existsSync(folder)) continue;
-  createServer(async (request, response) => {
-    const path = request.url.split('?')[0].slice(1);
-    const file = !path || path.endsWith('/') ? `${path}index.html` : path;
-    // Only plain names, at most three deep and never "..", so nothing outside the folder can be read.
-    const plain = /^(?:\.?[\w-]+\/){0,2}[\w-]+(?:\.[\w-]+)+$/.test(file);
-    // The challenge's runtime is kept once in the repo. Online, tools/build-demo-site.sh gives each site its own copy.
-    const body = plain ? await readFile(new URL(file, file.startsWith('runtime/') ? repo : folder)).catch(() => null) : null;
-    response.writeHead(body ? 200 : 404, { 'Content-Type': `${TYPES[extname(file)] ?? 'text/plain'}; charset=utf-8`, 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
-    response.end(body ?? 'Not found');
-  }).listen(port, '127.0.0.1', () => console.log(`${name}: http://localhost:${port}`));
+/** The challenge's runtime is kept once in the repo. Online, tools/build-demo-site.sh gives each site its own copy. */
+export const serveSite = (name, port) => serveFolder(folderOf(name), port, { find: ([first]) => (first === 'runtime' ? repo : folderOf(name)) });
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  for (const { name, port } of SITES) {
+    if (await isTaken(port)) { console.error(`${name} can't start: port ${port} is already in use.`); process.exit(1); }
+  }
+  for (const { name, port } of SITES) console.log(`${name}: ${(await serveSite(name, port)).address}`);
 }
