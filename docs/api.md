@@ -93,6 +93,7 @@ The page decides what to do from `code`. `message` is a plain sentence that is s
 ### Slow or offline
 
 - The page waits up to 10 seconds. The backend waits up to 5 seconds for a demo site, and reads the sites at the same time.
+- The page asks for `GET /health` as soon as it opens, because a free host can need about a minute to wake the backend. It doesn't wait for the answer.
 - If `POST /trips` gets no reply or a 500, the page may run the **whole** journey on its built-in sample data, and says so.
 - After a trip has started, the page never switches to sample data. It shows the problem and offers "Try again".
 - The page uses the backend only when `data-backend` in `index.html` has its address. Until then every trip runs on the sample data. On this computer, http://localhost:4330/?backend uses the one from `npm run backend`.
