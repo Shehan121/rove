@@ -5,7 +5,8 @@
   "type": "module",
   "engines": { "node": ">=22.9" },
   "scripts": {
-    "start": "python3 tools/serve.py",
+    "start": "node --env-file-if-exists=.env tools/start.mjs",
+    "page": "node tools/serve.mjs",
     "backend": "node --env-file-if-exists=.env backend/server.js",
     "demo-sites": "node tools/demo-sites.mjs",
     "check-live": "node tools/check-live.mjs",

@@ -34,23 +34,24 @@ cd rove
 npm start
 ```
 
-Then open http://localhost:4330. You need Git, Python 3 and Node.js 22.9 or newer. There is nothing to install.
+You need Git and Node.js 22.9 or newer, on Windows, Mac or Linux. There is nothing to install.
+
+This starts the page, the five demo sites and the backend together. Ctrl+C stops them all.
+
+- **http://localhost:4330/?backend** runs a whole trip on the backend, which reads the real demo sites.
+- **http://localhost:4330** runs it on sample data, like the live site.
+
+If a port is already in use, it says which one. Rove is probably still running in another window.
 
 The booking demo works straight away. The chat needs an AI key from a service such as Otari or OpenRouter: open it with the dot in the corner, and it explains how. The key stays in your browser.
 
-To start the backend, in a second terminal:
-
-```bash
-npm run backend
-```
-
-Then open http://localhost:4331/health, which should show `{"status":"ok"}`. To try the page with it, also run `npm run demo-sites` in a third terminal, because the backend reads those pages. Then open http://localhost:4330/?backend.
+To start only one part, use `npm run page`, `npm run demo-sites` or `npm run backend`.
 
 The backend works without any settings. To change one, copy `.env.example` to `.env` and edit the copy.
 
 `npm test` runs the frontend and backend tests. Every pull request runs them too, looks for keys left in the code, checks that the built agent files are up to date, and runs the challenge's own check on Rove and the five demo sites.
 
-`npm run demo-sites` opens the five fictional travel sites, and `npm run check-live` looks at everything that is online and makes a whole trip on it.
+`npm run check-live` looks at everything that is online and makes a whole trip on it.
 
 ## How it is built
 
@@ -73,7 +74,7 @@ Plain HTML, CSS and JavaScript, with no framework and no build step. The page an
 | `js/journey.js` | One trip from start to finish, on the backend or on the sample data. `data-backend` in `index.html` holds the backend's address |
 | `js/trip.js` | The sample trip and the repair rules, separate from the page code |
 | `backend/` | The backend: `server.js` starts it, `app.js` reads requests and sends replies, `routes.js` says what each request does, `pages.js` reads the demo sites' pages, `checks.js` checks them and picks the sites, `bookings.js` books the trip, `repairs.js` handles a late flight, `sites.js` asks the demo sites what is free, `limits.js` slows down anyone who asks too often, `store.js` keeps trips in memory, `sample.js` holds the demo's starting data, and `test/` tests it. It is never published to the live prototype. |
-| `demo-sites/` | The fictional travel sites Rove checks, one folder each. `npm run demo-sites` opens them, and `docs/demo-sites.md` explains how to add one. |
+| `demo-sites/` | The fictional travel sites Rove checks, one folder each. `npm start` serves them, and `docs/demo-sites.md` explains how to add one. |
 | `docs/agents.md`, `docs/agent-safety.md` | How Rove's agent works, and how we tried to trick it |
 | `docs/challenge-check.md` | The last results of the challenge's check on all six sites |
 | `docs/devpost.md`, `media/` | The text and images for our Devpost page |
