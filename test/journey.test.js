@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { backendFor, sampleJourney, startJourney } from '../js/journey.js';
+import { backendFor, resumeJourney, sampleJourney, startJourney } from '../js/journey.js';
 import { addDays, today } from '../js/request.js';
 import { startBackend } from './start-backend.js';
 
@@ -99,4 +99,52 @@ test('only this computer can ask for the local backend', () => {
   assert.equal(backendFor({ hostname: 'localhost', search: '' }, ''), '');
   assert.equal(backendFor({ hostname: 'shehan121.github.io', search: '?backend=http://evil.test' }, ''), '');
   assert.equal(backendFor({ hostname: 'shehan121.github.io', search: '' }, 'https://b.test'), 'https://b.test');
+});
+
+/** What a refresh does: only the saved text is left, and the trip is opened from it again. */
+const refresh = (journey, address, options) => resumeJourney(JSON.parse(JSON.stringify(journey.saved())), address, options);
+
+for (const live of [true, false]) {
+  test(`a refresh at any step finds the same trip on ${live ? 'the backend' : 'the sample data'}`, async (t) => {
+    const address = live ? (await backend(t)).address : '';
+    let journey = await startJourney(request, address);
+    const now = async () => {
+      journey = await refresh(journey, address);
+      assert.deepEqual([journey.sample, journey.request, journey.demo, journey.stops.length], [!live, request, true, 4]);
+      return journey.soFar();
+    };
+    const nothing = { check: null, booked: false, delay: null, plan: null, repaired: false };
+    assert.deepEqual(await now(), nothing);
+    const check = await journey.check();
+    assert.deepEqual(await now(), { ...nothing, check });
+    await journey.book(check);
+    assert.deepEqual(await now(), { ...nothing, check, booked: true });
+    await journey.delay(180);
+    assert.deepEqual(await now(), { ...nothing, check, booked: true, delay: 180 });
+    const plan = await journey.plan();
+    assert.deepEqual((await now()).plan, plan);
+    await journey.raise(plan.cost + 3);
+    await now();
+    let next;
+    await assert.rejects(journey.approve(plan), refused('plan_changed', (p) => { next = p.plan; return true; }), 'the raised price is remembered too');
+    assert.deepEqual((await now()).plan, next);
+    await journey.approve(next);
+    assert.deepEqual(await now(), { check, booked: true, delay: 180, plan: next, repaired: true });
+  });
+}
+test('a live trip keeps only its id, and a stand-in trip stays one', async (t) => {
+  const { address } = await backend(t);
+  const live = await startJourney(request, address);
+  assert.deepEqual(Object.keys(live.saved()), ['tripId']);
+  const offline = async () => { throw new TypeError('offline'); };
+  const standIn = await startJourney(request, address, { get: offline });
+  assert.equal((await refresh(standIn, address, { get: () => assert.fail('asked') })).instead, true);
+  await assert.rejects(refresh(live, address, { get: offline }), refused('offline'), 'the page offers to try again');
+});
+test('a trip that ended, or can’t be read, gives the form', async (t) => {
+  const { address } = await backend(t);
+  const never = { get: () => assert.fail('asked') };
+  assert.equal(await resumeJourney({ tripId: 'trp_gone' }, address), null);
+  assert.equal(await resumeJourney({ tripId: 'trp_gone' }, '', never), null);
+  for (const odd of [null, 'x', {}, { tripId: '../health' }, { tripId: 5 }, { sample: {} }]) assert.equal(await resumeJourney(odd, address, never), null);
 });

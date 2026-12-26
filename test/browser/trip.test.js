@@ -17,22 +17,23 @@ before(async () => { chrome = await startChrome(); });
 after(() => chrome?.stop());
 
 /** Everything a trip needs, on free ports, so it can run next to `npm start`. A site in `off` is switched off. */
-async function startRove({ off = [] } = {}) {
+async function startRove({ off = [], live = true } = {}) {
   let backend;
-  const page = await serveFolder(REPO, 0, { change: (html) => html.replace('data-backend=""', `data-backend="${backend.address}"`) });
+  const page = await serveFolder(REPO, 0, { change: (html) => (live ? html.replace('data-backend=""', `data-backend="${backend.address}"`) : html) });
   const sites = await Promise.all(SITES.filter(({ name }) => name !== 'starter').map(async ({ name }) => ({ name, ...await serveSite(name, 0) })));
   for (const site of sites) if (off.includes(site.name)) site.stop();
   const readOffers = createReader(readAddresses(sites.map(({ name, address }) => `${name}=${address}`).join()));
   const trips = [];
-  backend = await startBackend({ origins: [page.address], readOffers });
+  let later = 0;
+  backend = await startBackend({ origins: [page.address], readOffers, now: () => Date.now() + later });
   const { createTrip } = backend.store;
   backend.store.createTrip = (request) => { const trip = createTrip(request); trips.push(trip.tripId); return trip; };
-  return { address: page.address, trip: () => backend.store.getTrip(trips.at(-1)), trips, stop: () => [page, backend, ...sites].forEach((it) => it.stop()) };
+  return { address: page.address, backend: backend.address, dayPasses: () => { later += 25 * 3600_000; }, trip: () => backend.store.getTrip(trips.at(-1)), trips, stop: () => [page, backend, ...sites].forEach((it) => it.stop()) };
 }
 
 /** A test with its own Rove and its own page. Any error in the page fails it. */
-const journey = (name, { screen = DESKTOP, off }, work) => test(name, { timeout: 90_000 }, async () => {
-  const rove = await startRove({ off });
+const journey = (name, { screen = DESKTOP, off, live }, work) => test(name, { timeout: 90_000 }, async () => {
+  const rove = await startRove({ off, live });
   const page = await chrome.open(rove.address, screen);
   try {
     await headline(page, 'Roam freely.'); // the script is ready
@@ -74,10 +75,79 @@ async function wholeTrip(page, rove) {
   assert.deepEqual([rove.trip().status, rove.trip().receipt.total, rove.trips.length], ['repaired', 549, 1]);
 }
 
+/** What the visitor sees of the trip, and what Rove's agent is told about it. */
+const view = (page) => page.run(async () => ({ agent: await (() => { const detail = { act: 'look', args: {} }; document.dispatchEvent(new CustomEvent('rove:drive', { detail })); return detail.answer; })(), step: document.documentElement.dataset.step, state: document.documentElement.dataset.state, rows: [...document.querySelectorAll('#stops > *')].map((row) => row.className), words: ['headline', 'detail', 'route', 'stops', 'actions'].map((id) => document.getElementById(id).innerText) }));
+async function sameAfterRefresh(page, words) {
+  const before = await view(page);
+  await page.reload();
+  await headline(page, words);
+  await page.until('the buttons', () => document.querySelector('#actions button'));
+  assert.deepEqual(await view(page), before, words);
+  assert.equal(await page.run(() => location.search + location.hash), '');
+}
+/** Refreshes at every step. A trip on the backend must stay one trip there. */
+async function refreshing(page) {
+  await page.click('Plan my trip');
+  await headline(page, 'One site didn’t pass.');
+  await sameAfterRefresh(page, 'One site didn’t pass.');
+  await page.click('Book the trip for €534');
+  await headline(page, 'Booked, and on time.');
+  await sameAfterRefresh(page, 'Booked, and on time.');
+  await page.click('Delay the flight by 3 hours');
+  await headline(page, 'Here is your new plan.');
+  await sameAfterRefresh(page, 'Here is your new plan.');
+  await page.click('Raise the taxi price first');
+  await page.until('the raised price', () => document.getElementById('actions').textContent.includes('just went up'));
+  await page.reload();
+  await page.click('Approve all for €12');
+  await headline(page, 'The price changed.');
+  await page.reload();
+  await headline(page, 'Here is your new plan.');
+  await sameAfterRefresh(page, 'Here is your new plan.');
+  assert.doesNotMatch((await view(page)).words.join(), /Raise the taxi price/, 'it is raised once per trip');
+  await page.click('Approve all for €15');
+  await headline(page, 'All sorted.');
+  await sameAfterRefresh(page, 'All sorted.');
+  await page.click('Start again');
+  await headline(page, 'Roam freely.');
+  await page.reload();
+  await page.until('the airports', () => document.getElementById('tools-text').textContent);
+  await headline(page, 'Roam freely.');
+}
+
 // Each has its own Rove and its own private page, so three can run at once.
 describe('trips in Chrome', { concurrency: 3 }, () => {
   journey('a whole trip on a computer', {}, wholeTrip);
   journey('a whole trip on a phone', { screen: PHONE }, wholeTrip);
+  journey('a refresh at any step shows the same trip', {}, async (page, rove) => {
+    await refreshing(page);
+    assert.deepEqual([rove.trip().status, rove.trips.length], ['repaired', 1]);
+  });
+  journey('a refresh in the middle of a step, without the backend, or after the trip has ended', {}, async (page, rove) => {
+    await page.click('Plan my trip');
+    await page.until('the trip to start', () => sessionStorage.getItem('rove-trip'));
+    await page.reload();
+    await page.click('Book the trip for €534');
+    await headline(page, 'Booked, and on time.');
+    await page.click('Delay the flight by 6 hours');
+    await headline(page, 'Your flight is 6 hours late.');
+    await page.reload();
+    await headline(page, 'Here is your new plan.');
+    assert.deepEqual([rove.trips.length, rove.trip().delay], [1, 360]);
+    await page.cutOff([rove.backend]);
+    for (let i = 0; i < 2; i++) {
+      await page.reload();
+      await page.until('a way to try again', () => document.getElementById('actions').textContent.includes('Try again'));
+    }
+    await page.cutOff([]);
+    await page.click('Try again');
+    await headline(page, 'Here is your new plan.');
+    rove.dayPasses();
+    await page.reload();
+    await headline(page, 'Roam freely.');
+    assert.equal(await page.run(() => sessionStorage.length), 0);
+  });
+  journey('a refresh keeps a trip on the sample data too', { screen: PHONE, live: false }, refreshing);
   journey('a silent site is never used, and the trip goes on without it', { off: ['azul-palace'] }, async (page, rove) => {
     await page.click('Plan my trip');
     await headline(page, 'Azul Palace didn’t answer.');

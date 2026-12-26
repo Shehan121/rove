@@ -18,6 +18,7 @@ Replies keep the shapes that `js/trust.js`, `js/trip.js` and `js/itinerary.js` a
 | The new plan appears | [`POST /trips/{tripId}/plans`](#repair-plan) |
 | "Raise the taxi price first" | [`PUT /trips/{tripId}/night-rate`](#raise-the-taxi-price) |
 | "Approve all" | [`POST /trips/{tripId}/plans/{planId}/approval`](#approval) |
+| The page is refreshed | `GET /trips/{tripId}`, to show the same step again |
 | "Not now", "See itinerary" | None |
 | "Start again", "Edit trip" | None. Sending the form starts a new trip. |
 
@@ -55,7 +56,7 @@ Whole euros as a number, with no symbol: `412`. `0` means free. There is no othe
 
 ### Whose trip it is
 
-- `tripId` is long and random. Anyone who has it can change the trip, so keep it in the page's memory, out of the page's address, and out of logs.
+- `tripId` is long and random. Anyone who has it can change the trip, so keep it for the visitor's own tab (`sessionStorage`), out of the page's address, and out of logs. "Start again" forgets it.
 - `flightRef` is a second random value that can only read the flight's times. Rove gives this one to the airline site.
 - One trip never affects another. A trip is deleted 24 hours after it starts, or when the backend restarts, and then answers `not_found`.
 

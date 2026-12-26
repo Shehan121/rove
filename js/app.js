@@ -1,5 +1,5 @@
 import { trip, formatTime, isNextDay } from './trip.js';
-import { Problem, backendFor, startJourney, wake } from './journey.js';
+import { Problem, backendFor, resumeJourney, startJourney, wake } from './journey.js';
 import { readRequest, today, addDays, formatDay, LIMIT_DAYS } from './request.js';
 import { buildItinerary } from './itinerary.js';
 import { showTicket } from './ticket.js';
@@ -92,7 +92,13 @@ function row(stop, { time = stop.time, was, note, tone = '' } = {}) {
 // The panel isn't a live region, so a screen reader still hears each headline once.
 // Someone typing in the chat stays there.
 const holdFocus = () => { if (!document.activeElement?.closest('#agent') && !driven) $('trip').focus({ preventScroll: true }); };
-let driven = false; // Rove's agent, not the visitor, is running this step
+let driven = false; // Rove's agent or a refresh, not the visitor's press, is running this step
+
+// The trip is remembered for this tab only, so a refresh, or connecting an AI key, doesn't lose it. The page's address never holds it.
+const TRIP = 'rove-trip';
+const remember = (saved = { ...journey.saved(), raised }) => { try { sessionStorage.setItem(TRIP, JSON.stringify(saved)); } catch { /* storage is off, so a refresh starts again */ } };
+const forget = () => { try { sessionStorage.removeItem(TRIP); } catch { /* storage is off */ } };
+const remembered = () => { try { return JSON.parse(sessionStorage.getItem(TRIP)); } catch { return null; } };
 const replaceRow = (stop, options) => $(`stop-${stop.id}`).replaceWith(row(stop, options));
 const stopFor = (fix) => journey.stops.find((s) => s.id === fix.id);
 const backend = backendFor(location, root.dataset.backend);
@@ -269,6 +275,7 @@ function showErrors(errors) {
 /** Shows the trip form. A finished demo starts from the sample answers again; "Edit trip" keeps the visitor's own. */
 function start({ keep = false } = {}) {
   run++;
+  forget();
   journey = checked = pending = null;
   raised = booked = false;
   stage = 'plan';
@@ -350,9 +357,12 @@ async function ask(work, again, known = {}) {
   holdFocus();
   try {
     const answer = await work();
-    return id === run ? answer : undefined;
+    if (id !== run) return undefined;
+    if (journey) remember();
+    return answer;
   } catch (problem) {
     if (!(problem instanceof Problem)) throw problem;
+    if (id === run && journey) remember();
     if (id === run) (known[problem.code] ?? trouble)(problem, again);
   }
 }
@@ -380,10 +390,52 @@ async function begin(request) {
     },
   });
   if (!started) return;
-  journey = started;
-  if (journey.instead) $('foot').textContent = 'Rove’s backend didn’t answer, so this whole trip runs on sample data. Nothing is really booked.';
+  useJourney(started);
   await check();
 }
+
+function useJourney(found) {
+  journey = found;
+  remember();
+  if (journey.instead) $('foot').textContent = 'Rove’s backend didn’t answer, so this whole trip runs on sample data. Nothing is really booked.';
+}
+
+/** After a refresh: opens the same trip and shows the step it was at. A trip that has ended gives the form. */
+async function resume(saved) {
+  raised = saved.raised === true;
+  remember(saved); // still there if the backend is offline and the visitor refreshes again
+  stage = 'checking';
+  setStep('check');
+  say('Opening your trip.', 'One moment.');
+  driven = true; // nobody pressed anything, so the focus stays where it is
+  try {
+    const found = await ask(() => resumeJourney(saved, backend), () => resume(saved));
+    if (found === undefined) return;
+    if (!found) { start(); return; }
+    useJourney(found);
+    $('route').textContent = `${journey.request.from} to ${journey.request.to}, ${formatDay(journey.request.day)}`;
+    arrival.set(journey.request.day);
+    $('budget').value = journey.request.budget;
+    const { check: sites, booked: paid, delay: late, plan, repaired } = journey.soFar();
+    checked = sites;
+    if (!checked) { await check(); return; }
+    if (!paid) { showChoices(); offer(); return; }
+    calm();
+    if (repaired) { setArrival(plan.landing); pending = plan; approved(plan); return; }
+    if (!plan) { if (late) await delay(late); return; }
+    setArrival(plan.landing);
+    setState('ready');
+    replaceRow(journey.stops[0], { time: plan.landing, was: journey.stops[0].time, tone: 'hit' });
+    showFixes(plan);
+    review(plan);
+  } finally { driven = false; }
+}
+
+/** Every checked site as it looks once the checks are done. */
+function showChoices() {
+  $('stops').replaceChildren(...checked.choices.map(({ site, report, stopped }) => (site ? siteRow(site, report, { replaced: stopped[0]?.site.name }) : siteRow(stopped.at(-1).site, stopped.at(-1).report))));
+}
+const showFixes = (plan) => { for (const fix of plan.fixes) { const stop = stopFor(fix); replaceRow(stop, { time: fix.time, was: stop.time, note: fix.note, tone: 'changed' }); } };
 
 async function check() {
   stage = 'checking';
@@ -562,6 +614,7 @@ function offerApproval(plan) {
       return;
     }
     raised = true;
+    remember();
     demo.textContent = 'The taxi price just went up. Now try to approve.';
     approve.focus();
   }, 'link');
@@ -612,7 +665,7 @@ function declined(plan) {
   const again = button('Review the plan', () => {
     holdFocus();
     setState('ready');
-    for (const fix of plan.fixes) { const stop = stopFor(fix); replaceRow(stop, { time: fix.time, was: stop.time, note: fix.note, tone: 'changed' }); }
+    showFixes(plan);
     review(plan);
   }, 'main');
   finish(again, button('Start again', restart));
@@ -621,7 +674,9 @@ function finish(...buttons) { $('actions').replaceChildren(...buttons); holdFocu
 
 wake(backend);
 mountPages();
+const earlier = remembered(); // before start() forgets it
 start();
+if (earlier) resume(earlier).catch((problem) => { console.error('The trip could not be opened again', problem); start(); });
 loadAirports();
 loadCountries();
 mountHuddle();
