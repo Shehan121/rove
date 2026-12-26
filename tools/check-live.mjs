@@ -1,6 +1,7 @@
-// Checks that everything public is up. An address that is still null in tools/live.json is skipped.
+// Checks that everything public is up, and that a visitor can make a whole trip. An address that is still null in tools/live.json is skipped.
 // Usage: npm run check-live [another file like tools/live.json]
 import { readFileSync } from 'node:fs';
+import { makeTrip } from './live-trip.mjs';
 
 const { rove, backend, sites } = JSON.parse(readFileSync(process.argv[2] ?? new URL('live.json', import.meta.url), 'utf8'));
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -24,13 +25,19 @@ async function checkSite(address) {
   return page.text;
 }
 
+const checkHealth = async () => need(JSON.parse((await get(`${backend}/health`)).text).status === 'ok', 'The backend isn’t healthy');
+
 const checks = {
   rove: rove && (() => checkSite(rove)),
   backend: backend && (async () => {
-    need(JSON.parse((await get(`${backend}/health`)).text).status === 'ok', 'The backend isn’t healthy');
+    await checkHealth();
     for (const page of [rove, ...Object.values(sites)].filter(Boolean)) {
       need((await get(`${backend}/offers`, origin(page))).open === origin(page), `The backend refuses ${origin(page)}. Add it to ALLOWED_ORIGINS`);
     }
+  }),
+  'whole trip': backend && (async () => {
+    await checkHealth(); // a sleeping server needs a minute, and a trip doesn't wait that long
+    await makeTrip(backend);
   }),
   ...Object.fromEntries(Object.entries(sites).map(([name, address]) => [name, address && (async () => {
     const page = await checkSite(address);
