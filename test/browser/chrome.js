@@ -56,6 +56,7 @@ export async function startChrome() {
     listeners.set(sessionId, (method, params) => { if (method === 'Runtime.exceptionThrown') errors.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text); });
     await ask('Runtime.enable');
     await ask('Page.enable');
+    await ask('Network.enable');
     await ask('Emulation.setFocusEmulationEnabled', { enabled: true }); // Chrome pauses animations in a page that isn't in front
     await ask('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     if (still) await ask('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
@@ -66,7 +67,7 @@ export async function startChrome() {
       if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
       return result.value;
     };
-    /** Waits until a function in the page returns something, and gives it back. */
+    /** Waits until a function in the page returns something, and gives it back. A reload in between is fine. */
     const until = async (what, work, ...values) => {
       for (const end = Date.now() + WAIT; ;) {
         const answer = await run(work, ...values).catch(() => null);
@@ -93,6 +94,14 @@ export async function startChrome() {
     await ask('Page.navigate', { url });
     return {
       run, until, click, errors,
+      /** Refreshes, and waits until the old page has really gone. */
+      reload: async () => {
+        await run(() => { window.old = true; });
+        await ask('Page.reload');
+        await until('the new page', () => !window.old && document.readyState === 'complete');
+      },
+      /** Makes these addresses unreachable. An empty list brings them back. */
+      cutOff: (addresses) => ask('Network.setBlockedURLs', { urls: addresses.map((address) => `${address}/*`) }),
       picture: async () => Buffer.from((await ask('Page.captureScreenshot', { format: 'png' })).data, 'base64'),
       close: async () => { listeners.delete(sessionId); await send('Target.disposeBrowserContext', { browserContextId }); },
     };
