@@ -42,6 +42,11 @@ test('browsers may read replies only from the listed sites', async (t) => {
   }
 });
 
+test('browsers may remember the permission, so they ask only once', async (t) => {
+  const reply = await (await serve(t, { origins: [PAGE] }))('/trips', { method: 'OPTIONS', headers: { Origin: PAGE } });
+  assert.equal(reply.headers.get('access-control-max-age'), '7200');
+});
+
 test('the list of sites is read carefully', () => {
   assert.deepEqual(readOrigins(`${PAGE}, http://localhost:4330,`), [PAGE, 'http://localhost:4330']);
   for (const wrong of [`${PAGE}/`, `${PAGE}/rove`, 'shehan121.github.io', '*']) assert.throws(() => readOrigins(wrong), /ALLOWED_ORIGINS/);

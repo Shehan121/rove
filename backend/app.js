@@ -79,6 +79,7 @@ export function createApp({ origins = [], routes = createRoutes(createStore()), 
     if (request.method === 'OPTIONS') {
       response.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT');
       response.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+      response.setHeader('Access-Control-Max-Age', '7200'); // the browser remembers the answer for two hours
       response.writeHead(204).end();
       return;
     }

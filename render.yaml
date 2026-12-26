@@ -8,7 +8,7 @@ services:
     region: frankfurt
     plan: free # sleeps after 15 quiet minutes. Change it to 0.5c-512mb before judging, which costs about $7 a month
     buildCommand: "true" # there is nothing to install
-    startCommand: npm run backend
+    startCommand: node backend/server.js # not through npm, which would stay in memory and take as much as the server
     healthCheckPath: /health
     autoDeployTrigger: checksPass
     buildFilter:

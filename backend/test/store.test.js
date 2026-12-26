@@ -61,6 +61,20 @@ test('a change that fails halfway saves nothing', () => {
   assert.deepEqual(store.getTrip(trip.tripId), trip);
 });
 
+test('ended and crowded-out trips are gone completely, and changed ones keep their place', () => {
+  let time = 0;
+  const store = createStore({ now: () => time, most: 3 });
+  const add = () => { time += HOUR; return store.createTrip(answers); };
+  const there = (trips) => trips.map((trip) => [Boolean(store.getTrip(trip.tripId)), store.findByFlight(trip.flightRef)?.tripId === trip.tripId]);
+  const [a, b, c] = [add(), add(), add()];
+  store.updateTrip(a.tripId, (trip) => { trip.delay = 60; }); // still the oldest
+  const d = add();
+  assert.deepEqual(there([a, b, c, d]), [[false, false], [true, true], [true, true], [true, true]]);
+  time = b.expires; // b has ended, c and d have not
+  const e = store.createTrip(answers);
+  assert.deepEqual(there([b, c, d, e]), [[false, false], [true, true], [true, true], [true, true]]);
+});
+
 test('a trip ends after 24 hours', () => {
   let time = 0;
   const store = createStore({ now: () => time });
