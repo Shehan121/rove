@@ -22,6 +22,23 @@ jobs:
       - name: No keys in the code
         run: sh tools/check-keys.sh
 
+  # Clicks through whole trips with the real page, backend and demo sites. The other tests can't see a broken button.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm run test-browser
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: failed-trips
+          path: test/browser/failed/
+          if-no-files-found: ignore
+
   # The entry is pass or fail, so this runs the challenge's own check on the site as it would be published.
   challenge:
     runs-on: ubuntu-latest
