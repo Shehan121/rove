@@ -29,7 +29,8 @@ A site that isn't built yet is skipped. Each page works by itself with a sample 
 ## Rules
 
 - The "Fictional demo" label stays at the top of every page.
-- No forms, and every field is switched off, so a visitor can't send anything.
+- No forms, and every booking field is switched off, so a visitor can't send the company anything.
+- The one working field is the chat, "Ask the desk". It sends messages and the visitor's own AI key only to the AI service they choose, never to Rove or the backend.
 - The sample in the page matches `js/trust.js`. `npm test` checks this too.
 
 ## Reading an offer from a page
@@ -57,10 +58,10 @@ Each site has its own agent, and every site's agent may call it. The answers are
 | `azul-palace` | `/azul_palace_desk` | `get_room`: only its €59 quote, and page text that tries to steer AI agents |
 | `mesa-nove` | `/mesa_nove_desk` | `check_table` and `get_restaurant`: free tables and opening times |
 
+- Visitors can ask the same agent in the page. `chat.js` starts it, and must stay the same in every folder. The first message is in `data-greeting` in `index.html`.
 - `agent-tools.js` holds the facts and tools. `npm test` checks that they match the page and `js/trust.js`.
 - The `.hocon` file holds the agent's instructions. After changing it or `agent-manifest.json`, run `sh tools/build-demo-agents.sh <path to a clone of the agentic-web repo>`. Don't edit `*.network.json`, `agent-mcp.json`, `.well-known/`, `bridge/action-bridge.html` or `bridge/agent-manifest.json` by hand.
-- To run the challenge's file check on a site: `node <agentic-web>/conformance/check_site.mjs http://localhost:4345/ --files-only`.
-- It should say "The files meet the Stage 1 criteria". The result line still says FAIL, because these pages have no chat for its second part to test.
+- To run the challenge's check on a site: `node <agentic-web>/conformance/check_site.mjs http://localhost:4345/ --local-site`. It must say PASS. Every pull request runs it on all five, and [challenge-check.md](challenge-check.md) has the last results.
 
 ## Putting one online
 

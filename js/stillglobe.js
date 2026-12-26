@@ -51,5 +51,5 @@ export function mountStill(host, { from, to }) {
     label.style.opacity = 1;
   }
   const nothing = () => {};
-  return { setState: nothing, setTheme: nothing, setAirports: nothing, setExplore: nothing, watch: nothing, zoom: nothing, setRoute: (route) => mountStill(host, route) };
+  return { setState: nothing, setAirports: nothing, setExplore: nothing, watch: nothing, zoom: nothing, setRoute: (route) => mountStill(host, route) };
 }

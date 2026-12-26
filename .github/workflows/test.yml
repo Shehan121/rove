@@ -50,3 +50,17 @@ jobs:
           python3 tools/serve.py 4330 site &
           curl -sf --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null http://localhost:4330/
           node "$KIT/conformance/check_site.mjs" http://localhost:4330/ --local-site
+      - name: The challenge check passes on every demo site
+        run: |
+          failed=""
+          port=4341
+          for site in northline tejo-cars azul-palace casa-alba mesa-nove; do
+            sh tools/build-demo-site.sh "$site" "built-$site"
+            python3 tools/serve.py "$port" "built-$site" &
+            curl -sf --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null "http://localhost:$port/"
+            echo "::group::$site"
+            node "$KIT/conformance/check_site.mjs" "http://localhost:$port/" --local-site || failed="$failed $site"
+            echo "::endgroup::"
+            port=$((port + 1))
+          done
+          [ -z "$failed" ] || { echo "::error::The challenge check failed on:$failed"; exit 1; }

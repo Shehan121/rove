@@ -7,7 +7,6 @@
   font-family:"Geist Pixel","Helvetica Neue",Arial,sans-serif;font-synthesis:none;letter-spacing:0;
   font-feature-settings:"ss05";color-scheme:dark;
 }
-[data-theme=light]{--bg:#fff;--ink:#0a0a0a;--soft:#666;--line:#e4e4e4;--unlit:#e9e9e9;--field:#767676;--alert:#c43c00;--new:#0a0a0a;--new-bg:#ffe600;color-scheme:light}
 *{box-sizing:border-box;margin:0}
 html{overflow-x:hidden;background:var(--bg)}
 body{background:var(--bg);color:var(--ink);min-height:100svh;display:flex;flex-direction:column;overflow:clip;
@@ -67,7 +66,7 @@ a:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:
 .flat canvas{display:none!important}
 .still circle{fill:var(--ink);transition:fill .4s}
 [data-state=broken] .still .path,:is([data-state=broken],[data-state=stopped]) .still .end{fill:var(--alert)}
-[data-theme=dark] .still .end{fill:var(--go)}
+.still .end{fill:var(--go)}
 .globe canvas{width:100%;height:100%;display:block;opacity:0;transition:opacity 1.4s}
 .globe.ready canvas{opacity:1}
 
@@ -295,7 +294,6 @@ button.quiet{min-height:44px;padding:0 16px;font-size:14px}
 
 .ticket{--paper:var(--ink);--print:var(--bg);--faint:#5c5c5c;margin:auto;width:min(520px,calc(100vw - 32px));max-height:calc(100svh - 32px);overflow:auto;border:0;border-radius:14px;
   padding:28px clamp(20px,5vw,34px) 26px;background:var(--paper);color:var(--print)}
-[data-theme=light] .ticket{--faint:#adadad}
 .ticket::backdrop{background:rgb(0 0 0/.72)}
 .ticket[open]{animation:rise .45s var(--ease)}
 .ticket header{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}
@@ -344,7 +342,6 @@ button.quiet{min-height:44px;padding:0 16px;font-size:14px}
   body:has(dialog[open])>:not(dialog){display:none}
   html,body{background:#fff}
   .ticket{--paper:#fff;--print:#000;--faint:#444;position:static;width:auto;max-width:560px;max-height:none;overflow:visible;margin:0 auto;padding:8px 0;border-radius:0;animation:none;print-color-adjust:exact}
-  [data-theme=light] .ticket{--faint:#444}
   .ticket .actions,.ticket::backdrop{display:none}
 }
 @media (min-width:861px){.tools{margin-right:84px}}
@@ -449,7 +446,6 @@ nav a[aria-current]{color:var(--ink);text-decoration:underline;text-underline-of
   .truth ul{margin-top:4px}
   .truth li{font-size:13px;line-height:1.35;padding:5px 0}
 }
-@media (max-width:480px){nav a[href="#trip"]{display:none}}
 @media (min-width:861px){[data-step=plan] .trip{align-self:center}.status p{max-width:48ch}}
 @media (min-width:861px) and (max-height:800px){.arrival svg{max-width:230px}.trip{padding-top:0}.stop{min-height:56px;padding:4px 0}.stage .foot{padding:4px 0 10px}}
 @media (max-width:860px){
@@ -482,4 +478,4 @@ nav a[aria-current]{color:var(--ink);text-decoration:underline;text-underline-of
 }
 @media (max-width:860px) and (max-height:760px){.agents span{display:none}}
 @media (min-width:861px) and (max-height:800px){body:not(.chatting) #huddle{padding-right:112px;grid-template-columns:344px minmax(0,1fr);column-gap:28px}.chips button{padding:0 11px;font-size:13px}.agents li{padding-top:min(12vw,16svh)}.saying{min-height:92px;padding-bottom:10px}}
-@media (max-width:350px){.wordmark svg{height:17px}nav{gap:9px}nav a{font-size:12.5px;white-space:nowrap}#theme{padding:0 13px}}
+@media (max-width:350px){.wordmark svg{height:17px}nav{gap:9px}nav a{font-size:12.5px;white-space:nowrap}}
