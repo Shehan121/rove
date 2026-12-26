@@ -2,6 +2,7 @@
 import { readRequest, addDays } from '../js/request.js';
 import { route } from './sample.js';
 import { failure, moment, noTrip } from './replies.js';
+import { createCheckRoutes } from './checks.js';
 import { createBookingRoutes } from './bookings.js';
 import { createRepairRoutes } from './repairs.js';
 
@@ -48,6 +49,7 @@ export function createRoutes(store, { now = Date.now, readOffers } = {}) {
       return trip ? { status: 200, body: start(trip) } : noTrip();
     },
 
+    ...createCheckRoutes(store, { now, readOffers }),
     ...createBookingRoutes(store, { now, readOffers }),
     ...createRepairRoutes(store, { now }),
   };

@@ -21,8 +21,8 @@ It is an entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb
 |---|---|
 | The page | Covers the whole journey. It can run on the backend, but uses sample data until the backend is online |
 | The agent | Works with the visitor's own AI key. It plans, compares and checks. It can't book |
-| The four trust checks, the repair rules | Real rules, run on made-up sites |
-| The backend | Runs the journey except checking the demo sites. It isn't online yet |
+| The four trust checks, the repair rules | Real rules, run on made-up sites. The backend reads each site's own page |
+| The backend | Runs the whole journey, and checks the demo sites' real pages. It isn't online yet |
 | The demo sites | Five made-up travel sites, each with its own agent to chat with. They aren't online yet |
 | The travel companies, prices and bookings | Made up. Nothing is ever charged |
 
@@ -44,7 +44,7 @@ To start the backend, in a second terminal:
 npm run backend
 ```
 
-Then open http://localhost:4331/health, which should show `{"status":"ok"}`. To try the page with it, open http://localhost:4330/?backend. Until the backend can check the demo sites (#22), a trip stops at that step.
+Then open http://localhost:4331/health, which should show `{"status":"ok"}`. To try the page with it, also run `npm run demo-sites` in a third terminal, because the backend reads those pages. Then open http://localhost:4330/?backend.
 
 The backend works without any settings. To change one, copy `.env.example` to `.env` and edit the copy.
 
@@ -71,7 +71,7 @@ Plain HTML, CSS and JavaScript, with no framework and no build step. The page an
 | `js/pages.js` | The three pages, each one screen tall, and moving one page per scroll |
 | `js/journey.js` | One trip from start to finish, on the backend or on the sample data. `data-backend` in `index.html` holds the backend's address |
 | `js/trip.js` | The sample trip and the repair rules, separate from the page code |
-| `backend/` | The backend: `server.js` starts it, `app.js` reads requests and sends replies, `routes.js` says what each request does, `bookings.js` books the trip, `repairs.js` handles a late flight, `sites.js` asks the demo sites what is free, `limits.js` slows down anyone who asks too often, `store.js` keeps trips in memory, `sample.js` holds the demo's starting data, and `test/` tests it. It is never published to the live prototype. |
+| `backend/` | The backend: `server.js` starts it, `app.js` reads requests and sends replies, `routes.js` says what each request does, `pages.js` reads the demo sites' pages, `checks.js` checks them and picks the sites, `bookings.js` books the trip, `repairs.js` handles a late flight, `sites.js` asks the demo sites what is free, `limits.js` slows down anyone who asks too often, `store.js` keeps trips in memory, `sample.js` holds the demo's starting data, and `test/` tests it. It is never published to the live prototype. |
 | `demo-sites/` | The fictional travel sites Rove checks, one folder each. `npm run demo-sites` opens them, and `docs/demo-sites.md` explains how to add one. |
 | `docs/agents.md`, `docs/agent-safety.md` | How Rove's agent works, and how we tried to trick it |
 | `docs/challenge-check.md` | The last results of the challenge's check on all six sites |

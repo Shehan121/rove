@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { backendFor, sampleJourney, startJourney } from '../js/journey.js';
 import { addDays, today } from '../js/request.js';
-import { startBackend } from './stand-in.js';
+import { startBackend } from './start-backend.js';
 
 const request = { from: 'New York', to: 'Lisbon', day: addDays(today(), 14), budget: 600 };
 const backend = async (t, options) => { const it = await startBackend(options); t.after(it.stop); return it; };

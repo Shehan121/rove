@@ -1,5 +1,8 @@
 // Starts the backend with the settings listed in .env.example.
 import { createApp, readOrigins } from './app.js';
+import { createReader, readAddresses } from './pages.js';
+import { createRoutes } from './routes.js';
+import { createStore } from './store.js';
 
 const port = Number(process.env.PORT || 4331);
 const host = process.env.HOST || '127.0.0.1';
@@ -9,7 +12,11 @@ const proxies = Number(process.env.PROXIES || 0);
 if (!Number.isInteger(proxies) || proxies < 0) throw new Error('PROXIES must be a whole number, such as 0 or 1.');
 const origins = readOrigins(process.env.ALLOWED_ORIGINS || LOCAL);
 
-const server = createApp({ origins, proxies });
+// The only addresses the backend ever reads.
+const LOCAL_SITES = 'northline=http://localhost:4341,tejo-cars=http://localhost:4342,azul-palace=http://localhost:4343,casa-alba=http://localhost:4344,mesa-nove=http://localhost:4345';
+const readOffers = createReader(readAddresses(process.env.SITES || LOCAL_SITES));
+
+const server = createApp({ origins, proxies, routes: createRoutes(createStore(), { readOffers }) });
 // A host's proxy keeps connections open to use again. Node closes them after 5 seconds, and a request sent at that moment fails.
 server.keepAliveTimeout = 120_000;
 server.headersTimeout = 125_000;
