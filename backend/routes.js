@@ -44,11 +44,6 @@ export function createRoutes(store, { now = Date.now, readOffers } = {}) {
       return trip ? { status: 200, body: everything(trip) } : noTrip();
     },
 
-    'POST /trips/:tripId/reset': ({ params }) => {
-      const trip = store.resetTrip(params.tripId);
-      return trip ? { status: 200, body: start(trip) } : noTrip();
-    },
-
     ...createCheckRoutes(store, { now, readOffers }),
     ...createBookingRoutes(store, { now, readOffers }),
     ...createRepairRoutes(store, { now }),

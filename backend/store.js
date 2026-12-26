@@ -60,7 +60,5 @@ export function createStore({ now = Date.now, most = MOST_TRIPS } = {}) {
     getTrip: (tripId) => copy(live(trips.get(tripId))),
     findByFlight: (flightRef) => copy(live(trips.get(flights.get(flightRef)))),
     updateTrip,
-    /** Back to the start, with the same addresses, answers and expiry. */
-    resetTrip: (tripId) => updateTrip(tripId, (trip) => { Object.assign(trip, untouched()); }),
   };
 }

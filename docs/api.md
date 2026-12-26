@@ -146,7 +146,7 @@ A refused answer, `422`. `fields` uses the names and messages of `readRequest`:
 
 `GET /trips/{tripId}` returns the same reply with what has happened since: `check` (the last checks reply), `booking` (the bookings reply), `delay` in minutes, `plan` (the last plan) and `receipt` (the approval's receipt). Each is `null` until it exists.
 
-`POST /trips/{tripId}/reset`, with no body, puts a trip back to the moment it started. It keeps the same `tripId`, `flightRef`, `request` and `expires`, so an open airline page follows along. The reply, `200`, is the one from starting a trip. "Start again" on the page doesn't need this.
+There is no request that puts a trip back to its start. "Start again" on the page sends the form again, which starts a new trip.
 
 ## Offers
 

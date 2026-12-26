@@ -21,7 +21,7 @@ test('every site has its own name, including both hotels', () => {
   assert.equal(store.getOffer('unknown'), null);
 });
 
-test('a trip can be loaded, changed and reset', () => {
+test('a trip can be loaded and changed', () => {
   const store = createStore();
   const fresh = store.createTrip(answers);
   assert.deepEqual(store.getTrip(fresh.tripId), fresh);
@@ -30,9 +30,6 @@ test('a trip can be loaded, changed and reset', () => {
   const changed = store.getTrip(fresh.tripId);
   assert.deepEqual([changed.status, changed.booking.total, changed.delay, changed.plan.cost], ['booked', 534, 180, 12]);
   assert.equal(store.findByFlight(fresh.flightRef).delay, 180);
-
-  assert.deepEqual(store.resetTrip(fresh.tripId), fresh);
-  assert.deepEqual(store.getTrip(fresh.tripId), fresh);
 });
 
 test('one trip never affects another or the sample data', () => {
@@ -85,5 +82,4 @@ test('a trip ends after 24 hours', () => {
   assert.equal(store.getTrip(tripId), null);
   assert.equal(store.findByFlight(flightRef), null);
   assert.equal(store.updateTrip(tripId, () => assert.fail('an ended trip was changed')), null);
-  assert.equal(store.resetTrip(tripId), null);
 });

@@ -14,8 +14,8 @@ async function open(t) {
   return { store, send, post, begin: async (change) => post('/trips', { ...answers, ...change }) };
 }
 
-test('a trip can be started, read and reset', async (t) => {
-  const { store, send, post, begin } = await open(t);
+test('a trip can be started and read', async (t) => {
+  const { store, send, begin } = await open(t);
   const reply = await begin();
   const trip = await reply.json();
   assert.equal(reply.status, 201);
@@ -28,10 +28,6 @@ test('a trip can be started, read and reset', async (t) => {
   store.updateTrip(trip.tripId, (draft) => { draft.status = 'booked'; draft.delay = 60; });
   const read = await (await send(`/trips/${trip.tripId}`)).json();
   assert.deepEqual(read, { ...trip, status: 'booked', check: null, booking: null, delay: 60, plan: null, receipt: null });
-
-  const reset = await post(`/trips/${trip.tripId}/reset`);
-  assert.equal(reset.status, 200);
-  assert.deepEqual(await reset.json(), trip);
 });
 
 test('personal details are never kept or sent back', async (t) => {
@@ -71,7 +67,7 @@ test('a request that makes no sense is refused', async (t) => {
 
 test('an unknown trip is not found', async (t) => {
   const { send, post } = await open(t);
-  for (const reply of [await send('/trips/trp_unknown'), await send('/trips/'), await post('/trips/trp_unknown/reset')]) {
+  for (const reply of [await send('/trips/trp_unknown'), await send('/trips/'), await post('/trips/trp_unknown/plans')]) {
     assert.equal(reply.status, 404);
     assert.equal((await reply.json()).error.code, 'not_found');
   }

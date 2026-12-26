@@ -84,12 +84,12 @@ test('approving without a price, a delay or a trip changes nothing', async (t) =
   assert.deepEqual(saved(), before);
 });
 
-test('a repaired trip can’t be repaired again until it is reset', async (t) => {
+test('a repaired trip can’t be repaired again', async (t) => {
   const { approve, send, path } = await planned(t);
   await approve();
   for (const [method, where, body] of [['POST', 'plans'], ['PUT', 'delay', { delay: 60 }], ['POST', 'plans/pln_other/approval', { expectedCost: 12 }]]) {
     assert.equal((await send(method, `${path}/${where}`, body)).body.error.code, 'wrong_step');
   }
-  const { body } = await send('POST', `${path}/reset`);
-  assert.equal(body.status, 'planned');
+  // Starting over is a new trip, so this one stays repaired for as long as it lasts.
+  assert.equal((await send('GET', path)).body.status, 'repaired');
 });
