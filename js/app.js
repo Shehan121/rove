@@ -12,6 +12,7 @@ import { dateField } from './datefield.js';
 import { countryAt, countryName, readCountries } from './countries.js';
 import { dotPicture } from './picture.js';
 import { mountPages, showPage } from './pages.js';
+import { describeTrip, refusal } from './triptools.js';
 
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
@@ -40,6 +41,9 @@ let run = 0; // cancels an older sequence when a newer one starts
 let journey = null; // the trip in progress, on the backend or on sample data
 let checked = null; // the last answer from its checks
 let raised = false; // the demo has raised the taxi price
+let stage = 'plan'; // where the trip is, in the words Rove's agent gets
+let booked = false;
+let pending = null; // the newest repair plan
 
 function el(tag, className, ...children) {
   const node = document.createElement(tag);
@@ -86,7 +90,9 @@ function row(stop, { time = stop.time, was, note, tone = '' } = {}) {
 }
 // The pressed button is about to vanish. Focus goes to the trip panel, never to a button that spends money.
 // The panel isn't a live region, so a screen reader still hears each headline once.
-const holdFocus = () => $('trip').focus({ preventScroll: true });
+// Someone typing in the chat stays there.
+const holdFocus = () => { if (!document.activeElement?.closest('#agent') && !driven) $('trip').focus({ preventScroll: true }); };
+let driven = false; // Rove's agent, not the visitor, is running this step
 const replaceRow = (stop, options) => $(`stop-${stop.id}`).replaceWith(row(stop, options));
 const stopFor = (fix) => journey.stops.find((s) => s.id === fix.id);
 const backend = backendFor(location, root.dataset.backend);
@@ -263,8 +269,9 @@ function showErrors(errors) {
 /** Shows the trip form. A finished demo starts from the sample answers again; "Edit trip" keeps the visitor's own. */
 function start({ keep = false } = {}) {
   run++;
-  journey = checked = null;
-  raised = false;
+  journey = checked = pending = null;
+  raised = booked = false;
+  stage = 'plan';
   $('foot').textContent = SAMPLE;
   setState('calm');
   setStep('plan');
@@ -296,6 +303,41 @@ $('ask').addEventListener('submit', (event) => {
 // Rove's agent planned a trip: put its route on the globe. A booking demo in progress is left alone.
 document.addEventListener('rove:trip', ({ detail }) => { showPage('trip'); if (root.dataset.step === 'plan') { setDemo(false); showPin(null); fillRoute(detail); } });
 
+/** The trip as it is now, for Rove's agent. */
+function look() {
+  const buttons = [...$('actions').querySelectorAll(':scope > button')].map((b) => b.getAttribute('aria-label') ?? b.textContent);
+  return { ok: true, ...describeTrip({ stage, booked, journey, checked, plan: pending, headline: $('headline').textContent, detail: $('detail').textContent, buttons }, (time) => clockText(time)) };
+}
+
+/** Rove's agent runs a step with the same code as the buttons. It answers with what the page shows afterwards, whatever happened. */
+async function drive(act, { day, budget, hours: late }) {
+  if (act === 'look') return look();
+  const reason = refusal(act, { stage, booked });
+  if (reason) return { ...look(), ok: false, reason };
+  let request;
+  if (act === 'start') {
+    const fields = { from: label(trip.from), to: label(trip.to), day: day ?? $('day').value, budget: budget ?? $('budget').value };
+    const read = readRequest(fields, { trip, now: today() });
+    if (!read.request) return { ok: false, reason: `${Object.values(read.errors).join(' ')} Today is ${today()}.` };
+    request = read.request;
+  }
+  showPage('trip');
+  driven = true;
+  try {
+    if (request) {
+      start({ keep: true });
+      fillRoute(demoRoute);
+      arrival.set(request.day);
+      $('budget').value = request.budget;
+      await begin(request);
+    } else await delay(late * 60);
+  } finally { driven = false; }
+  const now = look();
+  document.dispatchEvent(new CustomEvent('rove:driven', { detail: now }));
+  return now;
+}
+document.addEventListener('rove:drive', ({ detail }) => { detail.answer = drive(detail.act, detail.args); });
+
 $('edit').addEventListener('click', () => { start({ keep: true }); $('from').focus(); });
 
 /**
@@ -316,6 +358,7 @@ async function ask(work, again, known = {}) {
 }
 
 function trouble({ code, message, retryAfter }, again) {
+  stage = 'trouble';
   const over = ['not_found', 'wrong_step', 'bad_request', 'forbidden'].includes(code); // asking again can't help
   const more = code === 'offline' ? ' You can safely try again: nothing is ever booked twice.' : retryAfter ? ` Try again in ${retryAfter} seconds.` : '';
   say(over ? 'This trip can’t go on.' : 'That didn’t work.', message + more);
@@ -323,6 +366,7 @@ function trouble({ code, message, retryAfter }, again) {
 }
 
 async function begin(request) {
+  stage = 'checking';
   setRoute(demoRoute);
   $('route').textContent = `${request.from} to ${request.to}, ${formatDay(request.day)}`;
   $('stops').replaceChildren();
@@ -338,10 +382,11 @@ async function begin(request) {
   if (!started) return;
   journey = started;
   if (journey.instead) $('foot').textContent = 'Rove’s backend didn’t answer, so this whole trip runs on sample data. Nothing is really booked.';
-  check();
+  await check();
 }
 
 async function check() {
+  stage = 'checking';
   setStep('check');
   say('Checking each site.', 'Nothing about you has been shared.');
   const offers = await ask(journey.offers, check);
@@ -388,10 +433,12 @@ function describeChecks({ site, stopped }, bad, failed) {
 }
 
 function offer() {
+  stage = 'offer';
   setStep('offer');
   const { choices, total } = checked;
   const empty = choices.find((c) => !c.site);
   if (empty) {
+    stage = 'no_safe_site';
     say(`No safe ${empty.stopped[0]?.site.kind.toLowerCase() ?? 'site'} right now.`, 'Rove only books sites that pass its checks, so nothing was booked.');
     finish(button('Check again', check, 'main'));
     return;
@@ -414,19 +461,23 @@ function offer() {
 }
 
 async function book() {
+  stage = 'booking';
   say('Booking your trip.', 'All four bookings, or none.');
-  const booked = await ask(() => journey.book(checked), book, {
+  const done = await ask(() => journey.book(checked), book, {
     offer_changed: ({ changes = [] }) => {
+      stage = 'offer_changed';
       const names = changes.map(({ id }) => checked.choices.find((c) => c.site.id === id)?.site.name).filter(Boolean);
       say('Something changed.', `${names.length ? `${names.join(' and ')} changed its offer` : 'An offer is different now'}, so nothing was booked. Please check the sites again.`);
       finish(button('Check again', check, 'main'), button('Start again', restart));
     },
   });
-  if (booked) calm();
+  if (done) calm();
 }
 
 function calm() {
   run++;
+  stage = 'booked';
+  booked = true;
   setStep('booked');
   setState('calm');
   setArrival(journey.stops[0].time);
@@ -452,6 +503,7 @@ $('reset').addEventListener('click', () => {
 });
 
 async function delay(minutes) {
+  stage = 'repairing';
   const again = () => delay(minutes);
   say('Checking your flight.', 'Rove is asking when it lands.');
   const late = await ask(() => journey.delay(minutes), again);
@@ -493,6 +545,8 @@ function review(plan) {
 }
 
 function offerApproval(plan) {
+  stage = 'new_plan';
+  pending = plan;
   const approve = button(plan.cost ? `Approve all for €${plan.cost}` : 'Approve all', () => confirm(plan), 'main');
   $('actions').replaceChildren(approve, button('Not now', () => declined(plan)));
   // Prices only move in this demo when the visitor asks for it, once per plan.
@@ -516,6 +570,7 @@ function offerApproval(plan) {
 
 /** Prices are read again at the last moment. Any difference stops the approval and brings a new plan. */
 async function confirm(plan) {
+  stage = 'approving';
   say('Approving your plan.', 'All of it, or none.');
   const done = await ask(() => journey.approve(plan), () => confirm(plan), { plan_changed: replan, plan_expired: replan });
   if (done) approved(plan);
@@ -539,6 +594,7 @@ function replan({ code, changes = [], plan }) {
 }
 
 function approved(plan) {
+  stage = 'repaired';
   setState('calm');
   for (const fix of plan.fixes) replaceRow(stopFor(fix), { time: fix.time, note: fix.note });
   replaceRow(journey.stops[0], { time: plan.landing, note: 'New arrival time' });
@@ -547,6 +603,7 @@ function approved(plan) {
 }
 
 function declined(plan) {
+  stage = 'declined';
   setState('broken');
   for (const fix of plan.fixes) replaceRow(stopFor(fix), { note: 'Still needs a change', tone: 'hit' });
   say('Nothing was changed.', `${count(plan.fixes.length)} still clash with your new arrival time.`);

@@ -20,7 +20,7 @@ It is an entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb
 | Part | Now |
 |---|---|
 | The page | Covers the whole journey. It can run on the backend, but uses sample data until the backend is online |
-| The agent | Works with the visitor's own AI key. It plans, compares and checks. It can't book |
+| The agent | Works with the visitor's own AI key. It plans, compares and checks, and it can run the booking demo. Only the visitor can book or approve |
 | The four trust checks, the repair rules | Real rules, run on made-up sites. The backend reads each site's own page |
 | The backend | Runs the whole journey, and checks the demo sites' real pages. It isn't online yet |
 | The demo sites | Five made-up travel sites, each with its own agent to chat with. They aren't online yet |
@@ -64,7 +64,7 @@ Plain HTML, CSS and JavaScript, with no framework and no build step. The page an
 | `js/huddle.js`, `js/huddleview.js` | The huddle: the rules four agents use to choose a place to stay, and how they look on the page |
 | `js/brain.js` | The optional AI: it reads a question and words the answer, using the visitor's own key. It never picks the hotel |
 | `rove_huddle.hocon` | Rove's agent: its instructions and tools. After a change, run the build command at the top of the file |
-| `js/agenttools.js`, `js/site-actions.js`, `bridge/` | The agent's tools, what it can do on the page, and what other sites' agents may use |
+| `js/agenttools.js`, `js/triptools.js`, `js/site-actions.js`, `bridge/` | The agent's tools, what it can do on the page, and what other sites' agents may use |
 | `js/assistant.js`, `js/creature.js` | The dot in the corner, its chat window and the ideal-trip box; how the dot creatures are drawn |
 | `agent-manifest.json`, `agent-mcp.json`, `links.json`, `.well-known/`, `rove_huddle.network.json` | How other agents find and run Rove. All but the manifest and `links.json` are built, so don't edit them by hand |
 | `runtime/` | The challenge's browser runtime, copied unchanged |
