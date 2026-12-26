@@ -15,11 +15,11 @@ function refuse(trip) {
 export function createCheckRoutes(store, { now = Date.now, readOffers = store.getOffers } = {}) {
   return {
     'POST /trips/:tripId/checks': async ({ params }) => {
-      const early = refuse(store.getTrip(params.tripId));
+      const early = refuse(await store.getTrip(params.tripId));
       if (early) return early;
       const read = await readOffers();
       // The trip can have been booked or ended during that wait.
-      const late = refuse(store.getTrip(params.tripId));
+      const late = refuse(await store.getTrip(params.tripId));
       if (late) return late;
 
       const choices = Object.entries(store.getOffers()).map(([id, sites]) => {
@@ -29,11 +29,15 @@ export function createCheckRoutes(store, { now = Date.now, readOffers = store.ge
         return { ...choice, stopped: [...choice.stopped, ...missing.map(unchecked)] };
       });
       const total = choices.every((c) => c.site) ? choices.reduce((sum, c) => sum + c.site.quote, 0) : null;
-      const { check } = store.updateTrip(params.tripId, (draft) => {
+      // The trip is read once more inside updateTrip, because it could have been booked or ended while the sites were read.
+      const after = await store.updateTrip(params.tripId, (draft) => {
+        if (draft.booking) return false;
         draft.check = { checkId: secret('chk'), checkedAt: moment(now()), total, choices };
         draft.status = 'checked';
       });
-      return { status: 200, body: check };
+      if (!after) return noTrip();
+      if (after.booking) return wrongStep('This trip is already booked.');
+      return { status: 200, body: after.check };
     },
   };
 }

@@ -428,9 +428,18 @@ Browsers may call the backend from `https://shehan121.github.io`, the demo sites
 
 One visitor may send 120 requests a minute and start 10 trips a minute. After that the answer is `too_many_requests`. `GET /health` is never limited.
 
+## Two requests at once
+
+A visitor can press a button twice, or two tabs can act on one trip. The backend reads the trip again at the last moment, inside the one step that nothing else can interrupt, so:
+
+- Two bookings of one trip make one booking. The first gets `201`, the other `200` with the same booking.
+- Two approvals of one plan leave one receipt, and both get it.
+- Checking a trip that was booked a moment ago answers `wrong_step` and keeps the checks it was booked from.
+
 ## Left for later issues
 
 - The address of the backend: #31
+- Keeping trips in a shared store, so they survive a restart: #92
 - How many requests are too many: #30
 
 ## To approve

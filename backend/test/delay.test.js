@@ -35,11 +35,11 @@ test('a delay is set, not added, and only a new one cancels the plan', async (t)
   const { send, store, trip } = await withBookedTrip(t);
   const delay = (minutes) => send('PUT', `/trips/${trip.tripId}/delay`, { delay: minutes });
   await delay(180);
-  store.updateTrip(trip.tripId, (draft) => { draft.plan = { planId: 'pln_1' }; });
+  await store.updateTrip(trip.tripId, (draft) => { draft.plan = { planId: 'pln_1' }; });
   assert.equal((await delay(180)).body.landing, 1265);
-  assert.equal(store.getTrip(trip.tripId).plan.planId, 'pln_1');
+  assert.equal((await store.getTrip(trip.tripId)).plan.planId, 'pln_1');
   await delay(60);
-  assert.equal(store.getTrip(trip.tripId).plan, null);
+  assert.equal((await store.getTrip(trip.tripId)).plan, null);
 });
 
 test('only the three demo delays are accepted', async (t) => {
@@ -48,13 +48,13 @@ test('only the three demo delays are accepted', async (t) => {
     const reply = await send('PUT', `/trips/${trip.tripId}/delay`, body);
     assert.deepEqual([reply.status, reply.body.error.code], [400, 'bad_request']);
   }
-  assert.equal(store.getTrip(trip.tripId).delay, null);
+  assert.equal((await store.getTrip(trip.tripId)).delay, null);
 });
 
 test('only a booked trip can be delayed', async (t) => {
   const { send, start, store, trip } = await withBookedTrip(t);
-  store.updateTrip(trip.tripId, (draft) => { draft.status = 'repaired'; });
-  for (const { tripId } of [start(), trip]) {
+  await store.updateTrip(trip.tripId, (draft) => { draft.status = 'repaired'; });
+  for (const { tripId } of [await start(), trip]) {
     const reply = await send('PUT', `/trips/${tripId}/delay`, { delay: 60 });
     assert.deepEqual([reply.status, reply.body.error.code], [409, 'wrong_step']);
   }

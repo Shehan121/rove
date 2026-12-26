@@ -6,15 +6,15 @@ import { createStore } from '../store.js';
 const offers = () => createStore().getOffers();
 
 /** Nothing was booked, and the reply says why. */
-function refused({ store }, trip, reply, status, code) {
+async function refused({ store }, trip, reply, status, code) {
   assert.deepEqual([reply.status, reply.body.error.code], [status, code]);
-  const { booking, status: now } = store.getTrip(trip.tripId);
+  const { booking, status: now } = await store.getTrip(trip.tripId);
   assert.deepEqual([booking, now], [null, trip.status]);
 }
 
 test('one press books all four, as in docs/api.md', async (t) => {
   const { check, press, store } = await withServer(t);
-  const trip = check();
+  const trip = await check();
   const { status, body } = await press(trip);
   assert.equal(status, 201);
   assert.deepEqual(body, { status: 'booked', bookedAt: '2026-12-28T14:00:00Z', total: 534, bookings: [
@@ -23,7 +23,7 @@ test('one press books all four, as in docs/api.md', async (t) => {
     { id: 'hotel', siteId: 'casa-alba', name: 'Casa Alba', time: 1155, price: 94 },
     { id: 'dinner', siteId: 'mesa-nove', name: 'Mesa Nove', time: 1230, price: 0 },
   ] });
-  const saved = store.getTrip(trip.tripId);
+  const saved = await store.getTrip(trip.tripId);
   assert.deepEqual([saved.status, saved.booking, saved.stops], ['booked', body, trip.stops]);
 });
 
@@ -31,7 +31,7 @@ test('pressing twice books once, even while the sites are still answering', asyn
   let answer; let asked = 0;
   const waiting = new Promise((done) => { answer = () => done(offers()); });
   const { check, press, clock } = await withServer(t, { readOffers: () => { if (++asked === 2) setTimeout(answer, 20); return waiting; } });
-  const trip = check();
+  const trip = await check();
   const both = await Promise.all([press(trip), press(trip)]);
   assert.equal(asked, 2, 'both were waiting at the same time');
   assert.deepEqual(both.map((r) => r.status).sort(), [200, 201]);
@@ -43,10 +43,10 @@ test('pressing twice books once, even while the sites are still answering', asyn
 
 test('a trip can’t be booked before its checks, or with no safe site', async (t) => {
   const it = await withServer(t);
-  const planned = it.start();
+  const planned = await it.start();
   refused(it, planned, await it.press(planned), 409, 'wrong_step');
-  const { tripId } = it.check();
-  const unsafe = it.store.updateTrip(tripId, (draft) => { draft.check.total = null; Object.assign(draft.check.choices[2], { site: null, report: null }); });
+  const { tripId } = await it.check();
+  const unsafe = await it.store.updateTrip(tripId, (draft) => { draft.check.total = null; Object.assign(draft.check.choices[2], { site: null, report: null }); });
   refused(it, unsafe, await it.press(unsafe), 409, 'wrong_step');
   assert.equal((await it.press({ tripId: 'trp_unknown' })).status, 404);
 });
@@ -54,7 +54,7 @@ test('a trip can’t be booked before its checks, or with no safe site', async (
 test('a new price, a worse verdict, old checks or another total book nothing', async (t) => {
   let now = offers();
   const it = await withServer(t, { readOffers: async () => now });
-  const trip = it.check();
+  const trip = await it.check();
   const changes = async (body) => { const reply = await it.press(trip, body); refused(it, trip, reply, 409, 'offer_changed'); return reply.body.error.changes; };
   assert.deepEqual(await changes({ checkId: 'chk_0' }), []);
   assert.deepEqual(await changes({ expectedTotal: 533 }), []);
@@ -69,15 +69,15 @@ test('a new price, a worse verdict, old checks or another total book nothing', a
 });
 
 test('new checks during the wait mean the visitor has to look again', async (t) => {
-  const it = await withServer(t, { readOffers: async () => { it.check(trip, 'chk_2'); return offers(); } });
-  const trip = it.check();
+  const it = await withServer(t, { readOffers: async () => { await it.check(trip, 'chk_2'); return offers(); } });
+  const trip = await it.check();
   refused(it, trip, await it.press(trip), 409, 'offer_changed');
 });
 
 test('an offline site books nothing, unless it was stopped anyway', async (t) => {
   let now = offers();
   const it = await withServer(t, { readOffers: async () => now });
-  const trip = it.check();
+  const trip = await it.check();
   now.dinner = [];
   const reply = await it.press(trip);
   refused(it, trip, reply, 502, 'site_unavailable');
@@ -89,7 +89,7 @@ test('an offline site books nothing, unless it was stopped anyway', async (t) =>
 
 test('a press without its price or checks is refused', async (t) => {
   const it = await withServer(t);
-  const trip = it.check();
+  const trip = await it.check();
   for (const body of [undefined, null, {}, { checkId: 'chk_1' }, { checkId: 1, expectedTotal: 534 }, { checkId: 'chk_1', expectedTotal: '534' }]) {
     refused(it, trip, await it.send('POST', `/trips/${trip.tripId}/bookings`, body), 400, 'bad_request');
   }

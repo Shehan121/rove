@@ -63,14 +63,14 @@ export function createApp({ origins = [], routes = createRoutes(createStore()), 
   const [countRequest, countTrip] = [requests, trips].map((most) => createLimit(most, { now }));
 
   /** Why this request isn't answered at all, or null. The host asks for /health all the time, so it is never limited. */
-  function turnAway(request) {
+  async function turnAway(request) {
     const { origin } = request.headers;
     // Without this the browser would hide the reply, but the request would still have done its work.
     if (origin !== undefined && !origins.includes(origin)) return failure(403, 'forbidden', 'This site may not use Rove’s backend.');
     const path = request.url.split('?')[0];
     if (path === '/health') return null;
     const who = readVisitor(request, proxies);
-    const wait = countRequest(who) || (request.method === 'POST' && path === '/trips' ? countTrip(who) : 0);
+    const wait = (await countRequest(who)) || (request.method === 'POST' && path === '/trips' ? await countTrip(who) : 0);
     return wait ? failure(429, 'too_many_requests', 'That was a lot at once. Please wait a moment.', { retryAfter: wait }) : null;
   }
 
@@ -92,7 +92,7 @@ export function createApp({ origins = [], routes = createRoutes(createStore()), 
 
     let reply;
     try {
-      reply = turnAway(request) ?? await answer(routes, request);
+      reply = (await turnAway(request)) ?? await answer(routes, request);
     } catch (error) {
       console.error(error); // the details stay here and never reach the visitor
       reply = failure(500, 'server_error', 'Something went wrong. Please try again.');

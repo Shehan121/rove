@@ -15,7 +15,8 @@ async function planned(t, delay = 180) {
 async function refused({ approve, saved }, reply, code, changed) {
   assert.deepEqual([reply.status, reply.body.error.code], [409, code]);
   assert.deepEqual(reply.body.error.changes.map((c) => c.id), changed);
-  assert.deepEqual([saved().status, saved().receipt], ['booked', null]);
+  const kept = await saved();
+  assert.deepEqual([kept.status, kept.receipt], ['booked', null]);
   const { planId, cost } = reply.body.error.plan;
   assert.equal((await approve(planId, cost)).status, 200);
 }
@@ -33,16 +34,16 @@ test('one approval applies the whole plan, with the receipt in docs/api.md', asy
     ],
     booked: 534, extra: 12, total: 546,
   } });
-  assert.equal(saved().status, 'repaired');
+  assert.equal((await saved()).status, 'repaired');
 });
 
 test('pressing twice, even at once, has no extra effect', async (t) => {
   const { approve, clock, saved } = await planned(t);
   const [first, second] = await Promise.all([approve(), approve()]);
-  const after = saved();
+  const after = await saved();
   clock.time += 60 * 60 * 1000;
   for (const reply of [second, await approve()]) assert.deepEqual(reply, first);
-  assert.deepEqual(saved(), after);
+  assert.deepEqual(await saved(), after);
 });
 
 test('a raised price is refused, and the new plan can be approved', async (t) => {
@@ -51,7 +52,7 @@ test('a raised price is refused, and the new plan can be approved', async (t) =>
   const reply = await it.approve();
   assert.deepEqual(reply.body.error.changes[0], { id: 'transfer', was: it.plan.fixes[0], now: { ...it.plan.fixes[0], cost: 15 } });
   await refused(it, reply, 'plan_changed', ['transfer']);
-  assert.equal(it.saved().receipt.total, 549);
+  assert.equal((await it.saved()).receipt.total, 549);
 });
 
 test('a plan lasts ten minutes', async (t) => {
@@ -76,12 +77,12 @@ test('an older plan, or one for another delay, is refused', async (t) => {
 
 test('approving without a price, a delay or a trip changes nothing', async (t) => {
   const { send, path, plan, saved, start } = await planned(t);
-  const before = saved();
+  const before = await saved();
   const code = async (where, body) => (await send('POST', `${where}/plans/${plan.planId}/approval`, body)).body.error.code;
   for (const body of [undefined, {}, { expectedCost: '12' }]) assert.equal(await code(path, body), 'bad_request');
-  assert.equal(await code(`/trips/${start().tripId}`, { expectedCost: 12 }), 'wrong_step');
+  assert.equal(await code(`/trips/${(await start()).tripId}`, { expectedCost: 12 }), 'wrong_step');
   assert.equal(await code('/trips/trp_unknown', { expectedCost: 12 }), 'not_found');
-  assert.deepEqual(saved(), before);
+  assert.deepEqual(await saved(), before);
 });
 
 test('a repaired trip can’t be repaired again until it is reset', async (t) => {

@@ -15,13 +15,13 @@ export async function withServer(t, { readOffers, demo } = {}) {
   };
   const start = () => store.createTrip({ from: 'New York', to: 'Lisbon', day: '2027-01-07', budget: 600 });
   /** Saves the checks directly, so a test can name them or change them in the middle of another request. */
-  const check = (trip = start(), checkId = 'chk_1') => store.updateTrip(trip.tripId, (draft) => {
+  const check = async (trip, checkId = 'chk_1') => store.updateTrip((trip ?? await start()).tripId, (draft) => {
     const choices = chooseSites(store.getOffers());
     draft.check = { checkId, checkedAt: '2026-12-28T14:00:00Z', total: choices.reduce((sum, c) => sum + c.site.quote, 0), choices };
     draft.status = 'checked';
   });
   const press = (trip, body = {}) => send('POST', `/trips/${trip.tripId}/bookings`, { checkId: trip.check?.checkId ?? 'chk_1', expectedTotal: 534, ...body });
-  const book = async () => { const trip = check(); await press(trip); return store.getTrip(trip.tripId); };
+  const book = async () => { const trip = await check(); await press(trip); return store.getTrip(trip.tripId); };
   return { clock, store, send, start, check, press, book };
 }
 

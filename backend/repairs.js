@@ -41,38 +41,40 @@ const noTable = () => failure(502, 'site_unavailable', 'The restaurant has no fr
 /** `demo` keeps the controls in DEMO_CONTROLS. Without them a late flight can still be seen, but nothing here can make one. */
 export function createRepairRoutes(store, { now = Date.now, free, demo = true } = {}) {
   /** Saves a new plan on the trip. Only the newest one counts. */
-  const savePlan = (tripId, plan) => store.updateTrip(tripId, (draft) => {
+  const savePlan = async (tripId, plan) => (await store.updateTrip(tripId, (draft) => {
     draft.plan = { planId: secret('pln'), ...plan, expires: moment(now() + PLAN_LIFETIME) };
-  }).plan;
+  }))?.plan;
 
   const routes = {
-    'GET /flights/:flightRef': ({ params }) => {
-      const trip = store.findByFlight(params.flightRef);
+    'GET /flights/:flightRef': async ({ params }) => {
+      const trip = await store.findByFlight(params.flightRef);
       return trip ? { status: 200, body: flightStatus(trip) } : failure(404, 'not_found', 'There is no flight with that reference.');
     },
 
-    'PUT /trips/:tripId/delay': ({ params, body }) => {
-      const trip = store.getTrip(params.tripId);
+    'PUT /trips/:tripId/delay': async ({ params, body }) => {
+      const trip = await store.getTrip(params.tripId);
       if (!trip) return noTrip();
       if (!DELAYS.includes(body?.delay)) return failure(400, 'bad_request', `Send a delay of ${DELAYS.join(', ')} minutes.`);
       if (trip.status !== 'booked') return wrongStep(trip.status === 'repaired' ? 'This trip is already repaired.' : 'Book the trip before delaying the flight.');
       // The same delay again changes nothing. A different one cancels the plan made for the old one.
-      const late = store.updateTrip(trip.tripId, (draft) => {
+      const late = await store.updateTrip(trip.tripId, (draft) => {
         if (draft.delay !== body.delay) Object.assign(draft, { delay: body.delay, plan: null });
       });
-      return { status: 200, body: flightStatus(late) };
+      return late ? { status: 200, body: flightStatus(late) } : noTrip();
     },
 
-    'POST /trips/:tripId/plans': ({ params }) => {
-      const trip = store.getTrip(params.tripId);
+    'POST /trips/:tripId/plans': async ({ params }) => {
+      const trip = await store.getTrip(params.tripId);
       if (!trip) return noTrip();
       if (trip.status !== 'booked' || !trip.delay) return wrongStep('There is no delay to repair.');
       const plan = workOut(trip, free);
-      return plan ? { status: 201, body: savePlan(trip.tripId, plan) } : noTable();
+      if (!plan) return noTable();
+      const saved = await savePlan(trip.tripId, plan);
+      return saved ? { status: 201, body: saved } : noTrip();
     },
 
-    'POST /trips/:tripId/plans/:planId/approval': ({ params, body }) => {
-      const trip = store.getTrip(params.tripId);
+    'POST /trips/:tripId/plans/:planId/approval': async ({ params, body }) => {
+      const trip = await store.getTrip(params.tripId);
       if (!trip) return noTrip();
       if (typeof body?.expectedCost !== 'number') return failure(400, 'bad_request', 'Send expectedCost, the price on the button.');
       const approved = ({ receipt }) => ({ status: 200, body: { status: 'repaired', receipt } });
@@ -84,20 +86,23 @@ export function createRepairRoutes(store, { now = Date.now, free, demo = true } 
       if (!latest) return noTable();
       const seen = trip.plan?.planId === params.planId ? trip.plan : null;
       const changes = seen ? findChanges(seen, latest) : [];
-      const refuse = (code, message) => failure(409, code, message, { changes, plan: savePlan(trip.tripId, latest) });
+      const refuse = async (code, message) => failure(409, code, message, { changes, plan: await savePlan(trip.tripId, latest) });
       if (!seen || changes.length || body.expectedCost !== seen.cost) return refuse('plan_changed', 'The plan changed, so nothing was approved.');
       if (Date.parse(seen.expires) <= now()) return refuse('plan_expired', 'That plan is too old, so nothing was approved.');
 
-      return approved(store.updateTrip(trip.tripId, (draft) => {
+      // The last word is inside updateTrip, where nobody else can change the trip, so two presses at once approve once.
+      const after = await store.updateTrip(trip.tripId, (draft) => {
+        if (draft.receipt) return false; // another press approved it a moment ago
         draft.receipt = writeReceipt(draft, moment(now()));
         draft.status = 'repaired';
-      }));
+      });
+      return after ? approved(after) : noTrip();
     },
 
-    'PUT /trips/:tripId/night-rate': ({ params, body }) => {
+    'PUT /trips/:tripId/night-rate': async ({ params, body }) => {
       const nightRate = body?.nightRate;
       if (!Number.isInteger(nightRate) || nightRate < 0 || nightRate > 100) return failure(400, 'bad_request', 'Send a night rate from 0 to 100 whole euros.');
-      return store.updateTrip(params.tripId, (draft) => { draft.nightRate = nightRate; }) ? { status: 200, body: { nightRate } } : noTrip();
+      return (await store.updateTrip(params.tripId, (draft) => { draft.nightRate = nightRate; })) ? { status: 200, body: { nightRate } } : noTrip();
     },
   };
   // Switched off, each demo control answers not_found like any unknown address.

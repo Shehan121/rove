@@ -25,14 +25,14 @@ function refuse(trip) {
 export function createBookingRoutes(store, { now = Date.now, readOffers = store.getOffers } = {}) {
   return {
     'POST /trips/:tripId/bookings': async ({ params, body }) => {
-      const early = refuse(store.getTrip(params.tripId));
+      const early = refuse(await store.getTrip(params.tripId));
       if (early) return early;
       if (typeof body?.checkId !== 'string' || typeof body.expectedTotal !== 'number') return failure(400, 'bad_request', 'Send checkId and expectedTotal, the price on the button.');
 
       const offers = Object.values(await readOffers()).flat();
 
-      // Anything can have happened during that wait, so the trip is read again. Nothing below waits, so two presses can't both book.
-      const trip = store.getTrip(params.tripId);
+      // Anything can have happened during that wait, so the trip is read again.
+      const trip = await store.getTrip(params.tripId);
       const late = refuse(trip);
       if (late) return late;
 
@@ -43,12 +43,17 @@ export function createBookingRoutes(store, { now = Date.now, readOffers = store.
       const changes = choices.map((choice, i) => compare(choice, latest[i])).filter(Boolean);
       if (changes.length || body.checkId !== checkId || body.expectedTotal !== total) return failure(409, 'offer_changed', 'Something changed, so nothing was booked.', { changes });
 
-      const { booking } = store.updateTrip(trip.tripId, (draft) => {
+      // The last word is inside updateTrip, where nobody else can change the trip, so two presses at once book once.
+      let first = false;
+      const after = await store.updateTrip(trip.tripId, (draft) => {
+        if (draft.booking) return false; // another press booked it a moment ago
         const bookings = choices.map(({ site }) => ({ id: site.id, siteId: site.siteId, name: site.name, time: draft.stops.find((stop) => stop.id === site.id).time, price: site.quote }));
         draft.booking = { status: 'booked', bookedAt: moment(now()), total, bookings };
         draft.status = 'booked';
+        first = true;
       });
-      return { status: 201, body: booking };
+      if (!after) return noTrip();
+      return { status: first ? 201 : 200, body: after.booking };
     },
   };
 }

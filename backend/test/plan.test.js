@@ -25,9 +25,9 @@ test('the plans for 1, 3 and 6 hours match the page', async (t) => {
 
 test('a plan changes no booking', async (t) => {
   const { plan, store, trip } = await delayed(t);
-  const before = store.getTrip(trip.tripId);
+  const before = await store.getTrip(trip.tripId);
   const { body } = await plan();
-  assert.deepEqual(store.getTrip(trip.tripId), { ...before, plan: body });
+  assert.deepEqual(await store.getTrip(trip.tripId), { ...before, plan: body });
 });
 
 test('the night rate stays €12 until the demo raises it, for one trip only', async (t) => {
@@ -35,7 +35,7 @@ test('the night rate stays €12 until the demo raises it, for one trip only', a
   const cost = async () => (await plan()).body.cost;
   assert.equal(await cost(), 12);
   assert.deepEqual((await send('PUT', `${path}/night-rate`, { nightRate: 15 })).body, { nightRate: 15 });
-  assert.equal(store.getTrip(trip.tripId).plan.cost, 12, 'the plan already shown stays as it was');
+  assert.equal((await store.getTrip(trip.tripId)).plan.cost, 12, 'the plan already shown stays as it was');
   assert.equal(await cost(), 15);
   await send('PUT', `${path}/night-rate`, { nightRate: 0 });
   assert.equal(await cost(), 0);
@@ -50,7 +50,7 @@ test('a night rate that makes no sense is refused', async (t) => {
 
 test('there is nothing to plan without a booking and a delay', async (t) => {
   const { send, start, trip } = await withBookedTrip(t);
-  for (const { tripId } of [start(), trip]) assert.deepEqual((await send('POST', `/trips/${tripId}/plans`)).body.error.code, 'wrong_step');
+  for (const { tripId } of [await start(), trip]) assert.deepEqual((await send('POST', `/trips/${tripId}/plans`)).body.error.code, 'wrong_step');
   assert.equal((await send('POST', '/trips/trp_unknown/plans')).status, 404);
 });
 
@@ -62,9 +62,9 @@ test('dinner moves on when the table is taken', async (t) => {
 
   const { store, trip } = await delayed(t, 60);
   const ask = (free) => createRepairRoutes(store, { free })['POST /trips/:tripId/plans']({ params: trip });
-  assert.equal(ask((time) => time !== 1245).body.fixes.at(-1).time, 1260);
-  assert.equal(ask((time) => time > 1440).body.fixes.at(-1).note, 'Another table tomorrow');
-  const before = store.getTrip(trip.tripId);
-  assert.deepEqual(ask(() => false).body.error.siteId, 'mesa-nove');
-  assert.deepEqual(store.getTrip(trip.tripId), before);
+  assert.equal((await ask((time) => time !== 1245)).body.fixes.at(-1).time, 1260);
+  assert.equal((await ask((time) => time > 1440)).body.fixes.at(-1).note, 'Another table tomorrow');
+  const before = await store.getTrip(trip.tripId);
+  assert.deepEqual((await ask(() => false)).body.error.siteId, 'mesa-nove');
+  assert.deepEqual(await store.getTrip(trip.tripId), before);
 });

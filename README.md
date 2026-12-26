@@ -70,6 +70,7 @@ Plain HTML, CSS and JavaScript, with no framework and no build step. The page an
 | `runtime/` | The challenge's browser runtime, copied unchanged |
 | `js/pages.js` | The three pages, each one screen tall, and moving one page per scroll |
 | `.env.example` | Every backend setting, with `DEMO_CONTROLS=off` taking away the delay and taxi price controls |
+| `backend/store.js` | The trips, in memory for now. Its comment says what a shared store would have to promise |
 | `js/journey.js` | One trip from start to finish, on the backend or on the sample data. `data-backend` in `index.html` holds the backend's address |
 | `js/trip.js` | The sample trip and the repair rules, separate from the page code |
 | `backend/` | The backend: `server.js` starts it, `app.js` reads requests and sends replies, `routes.js` says what each request does, `pages.js` reads the demo sites' pages, `checks.js` checks them and picks the sites, `bookings.js` books the trip, `repairs.js` handles a late flight, `sites.js` asks the demo sites what is free, `limits.js` slows down anyone who asks too often, `store.js` keeps trips in memory, `sample.js` holds the demo's starting data, and `test/` tests it. It is never published to the live prototype. |

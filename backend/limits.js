@@ -1,4 +1,5 @@
 // How often one visitor may ask. Nothing about a visitor is kept except a count, for a minute.
+// Counting waits, so a shared count can take this one's place and every server can count together (#92).
 const MINUTE = 60_000;
 const MOST_VISITORS = 10_000; // keeps the memory small if someone invents addresses
 
@@ -6,7 +7,7 @@ const MOST_VISITORS = 10_000; // keeps the memory small if someone invents addre
 export function createLimit(most, { now = Date.now } = {}) {
   let counts = new Map();
   let ends = 0;
-  return (who) => {
+  return async (who) => {
     const time = now();
     if (time >= ends) { counts = new Map(); ends = time + MINUTE; }
     const count = (counts.get(who) ?? 0) + 1;

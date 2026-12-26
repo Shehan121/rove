@@ -16,7 +16,7 @@ test('a working backend can make the whole trip', async (t) => {
   const { address, store } = await backend(t);
   let tripId;
   await makeTrip(address, { get: async (url, options) => { tripId ??= url.match(/trp_\w+/)?.[0]; return fetch(url, options); } });
-  assert.equal(store.getTrip(tripId).status, 'repaired');
+  assert.equal((await store.getTrip(tripId)).status, 'repaired');
 });
 
 test('each broken request is named by its step', async (t) => {

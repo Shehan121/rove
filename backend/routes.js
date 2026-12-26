@@ -29,23 +29,23 @@ export function createRoutes(store, { now = Date.now, readOffers, demo = true } 
       return offer ? { status: 200, body: offer } : failure(404, 'not_found', 'There is no demo site with that name.');
     },
 
-    'POST /trips': ({ body }) => {
+    'POST /trips': async ({ body }) => {
       const { from, to, day, budget } = body ?? {};
       if (![from, to, day].every((answer) => typeof answer === 'string') || typeof budget !== 'number') {
         return failure(400, 'bad_request', 'Send from, to and day as text, and budget as a number.');
       }
       const { request, errors } = readAnswers({ from, to, day, budget }, moment(now()).slice(0, 10));
       if (!request) return failure(422, 'invalid_fields', 'Some answers need a change.', { fields: errors });
-      return { status: 201, body: start(store.createTrip(request), demo) };
+      return { status: 201, body: start(await store.createTrip(request), demo) };
     },
 
-    'GET /trips/:tripId': ({ params }) => {
-      const trip = store.getTrip(params.tripId);
+    'GET /trips/:tripId': async ({ params }) => {
+      const trip = await store.getTrip(params.tripId);
       return trip ? { status: 200, body: everything(trip, demo) } : noTrip();
     },
 
-    'POST /trips/:tripId/reset': ({ params }) => {
-      const trip = store.resetTrip(params.tripId);
+    'POST /trips/:tripId/reset': async ({ params }) => {
+      const trip = await store.resetTrip(params.tripId);
       return trip ? { status: 200, body: start(trip, demo) } : noTrip();
     },
 

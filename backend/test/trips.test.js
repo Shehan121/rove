@@ -25,7 +25,7 @@ test('a trip can be started, read and reset', async (t) => {
   assert.deepEqual([trip.status, trip.expires, trip.demo], ['planned', '2026-12-29T14:00:00Z', true]);
   assert.deepEqual(trip.request, { from: 'New York', to: 'Lisbon', day: '2027-01-07', budget: 600 });
 
-  store.updateTrip(trip.tripId, (draft) => { draft.status = 'booked'; draft.delay = 60; });
+  await store.updateTrip(trip.tripId, (draft) => { draft.status = 'booked'; draft.delay = 60; });
   const read = await (await send(`/trips/${trip.tripId}`)).json();
   assert.deepEqual(read, { ...trip, status: 'booked', check: null, booking: null, delay: 60, plan: null, receipt: null });
 
@@ -37,7 +37,7 @@ test('a trip can be started, read and reset', async (t) => {
 test('personal details are never kept or sent back', async (t) => {
   const { store, begin } = await open(t);
   const text = await (await begin({ name: 'Ada', email: 'ada@example.com', card: '4242 4242' })).text();
-  const kept = JSON.stringify(store.getTrip(JSON.parse(text).tripId));
+  const kept = JSON.stringify(await store.getTrip(JSON.parse(text).tripId));
   for (const detail of ['Ada', 'ada@example.com', '4242 4242']) assert.ok(!text.includes(detail) && !kept.includes(detail));
 });
 

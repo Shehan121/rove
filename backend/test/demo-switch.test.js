@@ -5,7 +5,7 @@ import { DEMO_CONTROLS, createRepairRoutes } from '../repairs.js';
 import { createStore } from '../store.js';
 import { withBookedTrip } from './booked.js';
 
-test('the setting is on unless it says off, and a typo stops the start', () => {
+test('the setting is on unless it says off, and a typo stops the start', async () => {
   assert.equal(readSwitch('DEMO_CONTROLS'), true);
   assert.equal(readSwitch('DEMO_CONTROLS', 'on'), true);
   assert.equal(readSwitch('DEMO_CONTROLS', 'off'), false);
@@ -27,7 +27,7 @@ test('with the controls off, both answer not_found and the trip is untouched', a
     assert.equal(reply.status, 404, path);
     assert.equal(reply.body.error.code, 'not_found');
   }
-  const after = store.getTrip(trip.tripId);
+  const after = await store.getTrip(trip.tripId);
   assert.equal(after.delay, null);
   assert.equal(after.nightRate, null);
   assert.equal(after.status, 'booked');
