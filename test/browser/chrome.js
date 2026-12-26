@@ -9,7 +9,7 @@ const PLACES = [
   process.env.CHROME, '/usr/bin/google-chrome', '/usr/bin/chromium', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   ...[process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA].filter(Boolean).map((folder) => join(folder, 'Google/Chrome/Application/chrome.exe')),
 ];
-const WAIT = 15_000;
+const WAIT = 30_000; // GitHub’s computers draw the globe slowly
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /** Starts Chrome with an empty profile. `open` gives a fresh private page each time. */
