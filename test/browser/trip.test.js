@@ -1,0 +1,94 @@
+// Clicks through whole trips in Chrome, with the real page, backend and demo sites. Usage: npm run test-browser
+// When a test fails, a picture of the page is saved in test/browser/failed/.
+import { after, before, describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { createReader, readAddresses } from '../../backend/pages.js';
+import { SITES, serveSite } from '../../tools/demo-sites.mjs';
+import { serveFolder } from '../../tools/files.mjs';
+import { startBackend } from '../start-backend.js';
+import { startChrome } from './chrome.js';
+
+const REPO = fileURLToPath(new URL('../../', import.meta.url));
+const DESKTOP = { width: 1280, height: 800 }, PHONE = { width: 390, height: 844, still: true };
+let chrome;
+before(async () => { chrome = await startChrome(); });
+after(() => chrome?.stop());
+
+/** Everything a trip needs, on free ports, so it can run next to `npm start`. A site in `off` is switched off. */
+async function startRove({ off = [] } = {}) {
+  let backend;
+  const page = await serveFolder(REPO, 0, { change: (html) => html.replace('data-backend=""', `data-backend="${backend.address}"`) });
+  const sites = await Promise.all(SITES.filter(({ name }) => name !== 'starter').map(async ({ name }) => ({ name, ...await serveSite(name, 0) })));
+  for (const site of sites) if (off.includes(site.name)) site.stop();
+  const readOffers = createReader(readAddresses(sites.map(({ name, address }) => `${name}=${address}`).join()));
+  const trips = [];
+  backend = await startBackend({ origins: [page.address], readOffers });
+  const { createTrip } = backend.store;
+  backend.store.createTrip = (request) => { const trip = createTrip(request); trips.push(trip.tripId); return trip; };
+  return { address: page.address, trip: () => backend.store.getTrip(trips.at(-1)), trips, stop: () => [page, backend, ...sites].forEach((it) => it.stop()) };
+}
+
+/** A test with its own Rove and its own page. Any error in the page fails it. */
+const journey = (name, { screen = DESKTOP, off }, work) => test(name, { timeout: 90_000 }, async () => {
+  const rove = await startRove({ off });
+  const page = await chrome.open(rove.address, screen);
+  try {
+    await headline(page, 'Roam freely.'); // the script is ready
+    await page.until('the airports', () => document.getElementById('tools-text').textContent); // the last thing that moves the page
+    if (screen === PHONE) await page.click('Try the booking demo');
+    await work(page, rove);
+    assert.deepEqual(page.errors, []);
+  } catch (problem) {
+    const folder = new URL('failed/', import.meta.url);
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(new URL(`${name.replace(/\W+/g, '-')}.png`, folder), await page.picture());
+    throw problem;
+  } finally { await page.close(); rove.stop(); }
+});
+const headline = (page, words) => page.until(`“${words}”`, (text) => document.getElementById('headline').textContent.includes(text), words);
+const list = (page) => page.run(() => document.getElementById('stops').innerText.replace(/\s+/g, ' '));
+const buttons = (page) => page.run(() => [...document.querySelectorAll('#actions button')].map((b) => b.textContent));
+
+async function checkAndBook(page, rove) {
+  await page.click('Plan my trip');
+  await headline(page, 'One site didn’t pass.');
+  assert.match(await list(page), /Azul Palace Casa Alba/);
+  await page.click('Book the trip for €534');
+  await headline(page, 'Booked, and on time.');
+  assert.equal(rove.trip().status, 'booked');
+}
+async function wholeTrip(page, rove) {
+  await checkAndBook(page, rove);
+  await page.click('Delay the flight by 3 hours');
+  await headline(page, 'Here is your new plan.');
+  assert.match(await list(page), /21:40[\s\S]*22:15[\s\S]*20:30 \+1 day/);
+  await page.click('Raise the taxi price first');
+  await page.until('the raised price', () => document.getElementById('actions').textContent.includes('just went up'));
+  await page.click('Approve all for €12');
+  await headline(page, 'The price changed.');
+  assert.equal(rove.trip().status, 'booked', 'the old price must not be approved');
+  await page.click('Approve all for €15');
+  await headline(page, 'All sorted.');
+  assert.deepEqual([rove.trip().status, rove.trip().receipt.total, rove.trips.length], ['repaired', 549, 1]);
+}
+
+// Each has its own Rove and its own private page, so three can run at once.
+describe('trips in Chrome', { concurrency: 3 }, () => {
+  journey('a whole trip on a computer', {}, wholeTrip);
+  journey('a whole trip on a phone', { screen: PHONE }, wholeTrip);
+  journey('a silent site is never used, and the trip goes on without it', { off: ['azul-palace'] }, async (page, rove) => {
+    await page.click('Plan my trip');
+    await headline(page, 'Azul Palace didn’t answer.');
+    await page.click('Book the trip for €534');
+    await headline(page, 'Booked, and on time.');
+    assert.equal(rove.trip().status, 'booked');
+  });
+  journey('without a safe hotel nothing can be booked', { off: ['casa-alba'] }, async (page, rove) => {
+    await page.click('Plan my trip');
+    await headline(page, 'No safe hotel right now.');
+    assert.deepEqual(await buttons(page), ['Check again']);
+    assert.notEqual(rove.trip().status, 'booked');
+  });
+});

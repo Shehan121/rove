@@ -49,7 +49,7 @@ To start only one part, use `npm run page`, `npm run demo-sites` or `npm run bac
 
 The backend works without any settings. To change one, copy `.env.example` to `.env` and edit the copy.
 
-`npm test` runs the frontend and backend tests. Every pull request runs them too, looks for keys left in the code, checks that the built agent files are up to date, and runs the challenge's own check on Rove and the five demo sites.
+`npm test` runs the frontend and backend tests. `npm run test-browser` clicks through whole trips in Chrome, which must be installed, and saves a picture when one fails. Every pull request runs both, looks for keys left in the code, checks that the built agent files are up to date, and runs the challenge's own check on Rove and the five demo sites.
 
 `npm run check-live` looks at everything that is online and makes a whole trip on it.
 
