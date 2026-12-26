@@ -18,6 +18,12 @@ export function readOrigins(text) {
   });
 }
 
+/** Every fixed word in the routes. Anything else in an address may be a secret, so the log never shows it. */
+const wordsIn = (routes) => new Set(Object.keys(routes).flatMap((name) => name.split(' ')[1].split('/')).filter((part) => part && !part.startsWith(':')));
+
+/** The address with every tripId, flightRef and other value taken out, so a log line can never open a trip. */
+const safePath = (path, words) => path.split('?')[0].split('/').map((part) => (!part || words.has(part) ? part : ':x')).join('/');
+
 /** Finds the function for a request, and the values in its address. */
 function findRoute(routes, method, path) {
   const parts = path.split('/');
@@ -52,7 +58,7 @@ async function answer(routes, request) {
 }
 
 /** `proxies` is how many of the host's own proxies stand in front of the server. */
-export function createApp({ origins = [], routes = createRoutes(createStore()), proxies = 0, limits = {}, now } = {}) {
+export function createApp({ origins = [], routes = createRoutes(createStore()), proxies = 0, limits = {}, now, log = console.log } = {}) {
   const { requests, trips } = { ...LIMITS, ...limits };
   const [countRequest, countTrip] = [requests, trips].map((most) => createLimit(most, { now }));
 
@@ -68,7 +74,16 @@ export function createApp({ origins = [], routes = createRoutes(createStore()), 
     return wait ? failure(429, 'too_many_requests', 'That was a lot at once. Please wait a moment.', { retryAfter: wait }) : null;
   }
 
+  const words = wordsIn(routes);
+
+  // One line per request, so a slow or failing one can be found. Never the visitor, what they sent, or anything from their address.
+  function note(request, status, started) {
+    const path = safePath(request.url, words);
+    if (path !== '/health') log(`${request.method} ${path} ${status} ${Math.round(performance.now() - started)}ms`);
+  }
+
   return createServer(async (request, response) => {
+    const started = performance.now();
     const { origin } = request.headers;
     response.setHeader('Cache-Control', 'no-store');
     response.setHeader('X-Content-Type-Options', 'nosniff');
@@ -81,6 +96,7 @@ export function createApp({ origins = [], routes = createRoutes(createStore()), 
       response.setHeader('Access-Control-Allow-Headers', 'Content-Type');
       response.setHeader('Access-Control-Max-Age', '7200'); // the browser remembers the answer for two hours
       response.writeHead(204).end();
+      note(request, 204, started);
       return;
     }
 
@@ -93,5 +109,6 @@ export function createApp({ origins = [], routes = createRoutes(createStore()), 
     }
     response.writeHead(reply.status, { 'Content-Type': 'application/json; charset=utf-8' });
     response.end(JSON.stringify(reply.body));
+    note(request, reply.status, started);
   });
 }

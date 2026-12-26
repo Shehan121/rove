@@ -426,6 +426,10 @@ Browsers may call the backend from `https://shehan121.github.io`, the demo sites
 
 One visitor may send 120 requests a minute and start 10 trips a minute. After that the answer is `too_many_requests`. `GET /health` is never limited.
 
+## The log
+
+The backend writes one line for each request: the method, the address with every value taken out, the status and the time taken, such as `POST /trips/:x/checks 201 12ms`. `GET /health` is left out, because the host asks all the time. Nothing else is logged: not the visitor, not a `tripId` or `flightRef`, and not what was sent. So a log can't be used to open somebody's trip.
+
 ## Left for later issues
 
 - The address of the backend: #31
