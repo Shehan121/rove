@@ -17,7 +17,7 @@ Each demo site has an address of its own because browsers and the challenge coun
 1. Merge the backend and demo site pull requests into `main`.
 2. In Render, choose **New**, then **Blueprint**, and connect this repo. Check the list of six services, then deploy.
 3. If Render gave a service another address, correct it everywhere it appears in `render.yaml`, including `ALLOWED_ORIGINS` and `SITES`, and merge that.
-4. Put the six addresses in `tools/live.json`, with no final slash, and run `npm run check-live`. It must say `ok` for all seven. It also shows whether Render serves the `.well-known` folder and the header that lets other sites read the files. Its documentation doesn't promise either.
+4. Put the six addresses in `tools/live.json`, with no final slash, and run `npm run check-live`. It must say `ok` for all eight: the seven addresses, and a whole trip on the backend. When the trip fails, it names the step. It also shows whether Render serves the `.well-known` folder and the header that lets other sites read the files. Its documentation doesn't promise either.
 5. Check that visitors are counted one by one, as below.
 6. Put the backend's address in `data-backend` at the top of `index.html`, then make a whole trip on the live page. If a site shows "No answer", the backend's log in Render says why.
 7. Run `npm run check-live` again a day later.

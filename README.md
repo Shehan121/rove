@@ -50,7 +50,7 @@ The backend works without any settings. To change one, copy `.env.example` to `.
 
 `npm test` runs the frontend and backend tests. Every pull request runs them too, looks for keys left in the code, checks that the built agent files are up to date, and runs the challenge's own check on Rove and the five demo sites.
 
-`npm run demo-sites` opens the five fictional travel sites, and `npm run check-live` looks at everything that is online.
+`npm run demo-sites` opens the five fictional travel sites, and `npm run check-live` looks at everything that is online and makes a whole trip on it.
 
 ## How it is built
 
