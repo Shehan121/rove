@@ -4,7 +4,7 @@ import { COLOURS, dotSize } from './creature.js';
 
 const $ = (id) => document.getElementById(id);
 const base = new URL('../', import.meta.url).href;
-const GREETING = 'Describe your ideal trip and I’ll plan it. I can also compare places to stay, or check a travel site. I can’t book anything, and my costs are estimates.';
+const GREETING = 'Describe your ideal trip and I’ll plan it. I can also compare places to stay, or check a travel site. To see how I handle a late flight, say “Start the booking demo”. Only you can book: you press the button.';
 const chat = $('agent'), dot = $('agent-dot'), app = $('agent-app'), status = $('assistant-status');
 const phone = matchMedia('(max-width: 560px)'), still = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -41,6 +41,7 @@ function offer(text, go) {
 }
 $('huddle').addEventListener('rove:debate', ({ detail }) => offer('Watch the dots debate it', () => $('huddle').dispatchEvent(new CustomEvent('rove:debate', { detail }))));
 document.addEventListener('rove:trip', () => offer('See it on the globe', () => {}));
+document.addEventListener('rove:driven', ({ detail: { step } }) => offer({ offer: 'Review and book', new_plan: 'Review the new plan' }[step] ?? 'See it on the page', () => $('trip').focus({ preventScroll: true })));
 $('watch').addEventListener('click', () => {
   show(false, false);
   after();

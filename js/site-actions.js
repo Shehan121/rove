@@ -1,6 +1,7 @@
 // The actions Rove's own agent can use on this page. agent-manifest.json names this file.
 import { COMPARE_INPUT, READS, TRIP_INPUT, layOutTrip, readOptions, readPlaces, report } from './agenttools.js';
 import { debate } from './huddle.js';
+import { TRIP_TOOLS } from './triptools.js';
 
 /** Decides with the same rules as compare_places, then asks the page to play it. The answer doesn't wait for the show. */
 export function showDebate(args, page = document) {
@@ -35,5 +36,5 @@ export function registerActions(actions) {
     inputSchema: COMPARE_INPUT,
     execute: (args) => showDebate(args),
   });
-  for (const read of READS) actions.register(read);
+  for (const tool of [...TRIP_TOOLS, ...READS]) actions.register(tool);
 }

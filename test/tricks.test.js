@@ -38,9 +38,10 @@ test('a hotel that steers agents loses, however good it looks', () => {
 // Even an AI model that obeys an attacker can only use the tools it has.
 test('no tool can book, pay, open a link or read anything about the visitor', () => {
   const tools = list(onPage);
-  assert.deepEqual(tools.filter((t) => t.effect !== 'read').map((t) => t.name), ['show_trip', 'show_debate'], 'these only change the picture');
+  assert.deepEqual(tools.filter((t) => t.effect !== 'read').map((t) => t.name), ['show_trip', 'show_debate', 'start_trip', 'delay_flight'], 'these change the page, never a booking');
+  assert.ok(tools.every((t) => !/book_|approve|confirm|pay/i.test(t.name)));
   assert.deepEqual(JSON.parse(readFileSync(new URL('../agent-manifest.json', import.meta.url))).actions.agentTools, tools.map((t) => t.name));
-  const source = ['agenttools.js', 'site-actions.js'].map((file) => readFileSync(new URL(`../js/${file}`, import.meta.url), 'utf8')).join('');
+  const source = ['agenttools.js', 'site-actions.js', 'triptools.js'].map((file) => readFileSync(new URL(`../js/${file}`, import.meta.url), 'utf8')).join('');
   assert.doesNotMatch(source, /localStorage|sessionStorage|cookie|innerHTML|window\.open|location\./);
 });
 test('other sites get only the reads', () => {

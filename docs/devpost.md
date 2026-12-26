@@ -44,6 +44,8 @@ which sites to trust? Rove tackles both.
   works out new times.
 - **Asks:** nothing changes until you approve it, with one tap. If a price moves before
   you press the button, the approval stops.
+- **Chats or clicks:** the chat can run the whole booking demo on the page. Booking and
+  approving always take your own click.
 - **Answers other agents:** any site's AI agent can ask Rove to plan a trip, compare
   places to stay or check a site.
 
