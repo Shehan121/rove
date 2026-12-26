@@ -1,5 +1,5 @@
 import { trip, formatTime, isNextDay } from './trip.js';
-import { Problem, backendFor, startJourney } from './journey.js';
+import { Problem, backendFor, startJourney, wake } from './journey.js';
 import { readRequest, today, addDays, formatDay, LIMIT_DAYS } from './request.js';
 import { buildItinerary } from './itinerary.js';
 import { showTicket } from './ticket.js';
@@ -560,6 +560,7 @@ function declined(plan) {
 }
 function finish(...buttons) { $('actions').replaceChildren(...buttons); holdFocus(); }
 
+wake(backend);
 mountPages();
 start();
 loadAirports();
