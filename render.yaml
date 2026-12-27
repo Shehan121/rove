@@ -3,7 +3,7 @@
 # The addresses below assume these names are free. If Render adds letters to one, correct it here and in tools/live.json.
 services:
   - type: web
-    name: rove-backend
+    name: rove-trips-backend
     runtime: node
     region: frankfurt
     plan: free # sleeps after 15 quiet minutes. Change it to 0.5c-512mb before judging, which costs about $7 a month
@@ -30,7 +30,7 @@ services:
   - type: web
     name: rove-northline
     runtime: static
-    buildCommand: rm -rf out && sh tools/build-demo-site.sh northline out https://rove-backend.onrender.com
+    buildCommand: rm -rf out && sh tools/build-demo-site.sh northline out https://rove-trips-backend.onrender.com
     staticPublishPath: ./out
     autoDeployTrigger: checksPass
     buildFilter:
@@ -43,7 +43,7 @@ services:
   - type: web
     name: rove-tejo-cars
     runtime: static
-    buildCommand: rm -rf out && sh tools/build-demo-site.sh tejo-cars out https://rove-backend.onrender.com
+    buildCommand: rm -rf out && sh tools/build-demo-site.sh tejo-cars out https://rove-trips-backend.onrender.com
     staticPublishPath: ./out
     autoDeployTrigger: checksPass
     buildFilter:
@@ -56,7 +56,7 @@ services:
   - type: web
     name: rove-azul-palace
     runtime: static
-    buildCommand: rm -rf out && sh tools/build-demo-site.sh azul-palace out https://rove-backend.onrender.com
+    buildCommand: rm -rf out && sh tools/build-demo-site.sh azul-palace out https://rove-trips-backend.onrender.com
     staticPublishPath: ./out
     autoDeployTrigger: checksPass
     buildFilter:
@@ -69,7 +69,7 @@ services:
   - type: web
     name: rove-casa-alba
     runtime: static
-    buildCommand: rm -rf out && sh tools/build-demo-site.sh casa-alba out https://rove-backend.onrender.com
+    buildCommand: rm -rf out && sh tools/build-demo-site.sh casa-alba out https://rove-trips-backend.onrender.com
     staticPublishPath: ./out
     autoDeployTrigger: checksPass
     buildFilter:
@@ -82,7 +82,7 @@ services:
   - type: web
     name: rove-mesa-nove
     runtime: static
-    buildCommand: rm -rf out && sh tools/build-demo-site.sh mesa-nove out https://rove-backend.onrender.com
+    buildCommand: rm -rf out && sh tools/build-demo-site.sh mesa-nove out https://rove-trips-backend.onrender.com
     staticPublishPath: ./out
     autoDeployTrigger: checksPass
     buildFilter:

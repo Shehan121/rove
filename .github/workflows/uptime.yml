@@ -1,4 +1,4 @@
-# Looks at every public address twice an hour. If one is down this fails, and GitHub emails whoever last changed the schedule.
+# Looks at every public address. GitHub starts it every few hours, whatever the schedule asks for. If one is down this fails, and GitHub emails whoever last changed the schedule.
 name: Is it up?
 on:
   schedule:
