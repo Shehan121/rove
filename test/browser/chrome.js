@@ -4,13 +4,12 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { once } from 'node:events';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { controls } from './controls.js';
 
 const PLACES = [
   process.env.CHROME, '/usr/bin/google-chrome', '/usr/bin/chromium', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   ...[process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA].filter(Boolean).map((folder) => join(folder, 'Google/Chrome/Application/chrome.exe')),
 ];
-const WAIT = 30_000; // GitHub’s computers draw the globe slowly
-const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /** Starts Chrome with an empty profile. `open` gives a fresh private page each time. */
 export async function startChrome() {
@@ -56,7 +55,6 @@ export async function startChrome() {
     listeners.set(sessionId, (method, params) => { if (method === 'Runtime.exceptionThrown') errors.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text); });
     await ask('Runtime.enable');
     await ask('Page.enable');
-    await ask('Network.enable');
     await ask('Emulation.setFocusEmulationEnabled', { enabled: true }); // Chrome pauses animations in a page that isn't in front
     await ask('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     if (still) await ask('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
@@ -67,41 +65,14 @@ export async function startChrome() {
       if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
       return result.value;
     };
-    /** Waits until a function in the page returns something, and gives it back. A reload in between is fine. */
-    const until = async (what, work, ...values) => {
-      for (const end = Date.now() + WAIT; ;) {
-        const answer = await run(work, ...values).catch(() => null);
-        if (answer) return answer;
-        if (Date.now() > end) throw new Error(`Waited ${WAIT / 1000} seconds for ${what}. The page says: ${await run(() => document.querySelector('.status')?.innerText)}`);
-        await pause(50);
-      }
-    };
-    /** Clicks the button with these words where a visitor would. It must be in view, enabled, not covered and no longer moving. */
-    const click = async (words) => {
-      const { x, y } = await until(`a button “${words}” to click`, async (text) => {
-        const node = [...document.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent).includes(text) && b.checkVisibility() && !b.disabled);
-        if (!node) return null;
-        node.scrollIntoView({ block: 'nearest' });
-        const before = node.getBoundingClientRect();
-        await new Promise((done) => setTimeout(done, 120));
-        const box = node.getBoundingClientRect();
-        if (!node.isConnected || box.x !== before.x || box.y !== before.y) return null;
-        const x = box.x + box.width / 2, y = box.y + box.height / 2;
-        return node.contains(document.elementFromPoint(x, y)) ? { x, y } : null;
-      }, words);
+    const { until, click, reload } = controls(run, async ({ x, y }) => {
       for (const type of ['mousePressed', 'mouseReleased']) await ask('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
-    };
+    });
     await ask('Page.navigate', { url });
     return {
       run, until, click, errors,
-      /** Refreshes, and waits until the old page has really gone. */
-      reload: async () => {
-        await run(() => { window.old = true; });
-        await ask('Page.reload');
-        await until('the new page', () => !window.old && document.readyState === 'complete');
-      },
-      /** Makes these addresses unreachable. An empty list brings them back. */
-      cutOff: (addresses) => ask('Network.setBlockedURLs', { urls: addresses.map((address) => `${address}/*`) }),
+      reload: () => reload(() => ask('Page.reload')),
+      collect: () => {}, // Chrome reports errors by itself
       picture: async () => Buffer.from((await ask('Page.captureScreenshot', { format: 'png' })).data, 'base64'),
       close: async () => { listeners.delete(sessionId); await send('Target.disposeBrowserContext', { browserContextId }); },
     };
