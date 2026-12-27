@@ -1,5 +1,5 @@
 // Clicks through whole trips in a real browser, with the real page, backend and demo sites. Usage: npm run test-browser
-// It uses Chrome. BROWSER=firefox, safari, iphone or android uses another one, as .github/workflows/browsers.yml does.
+// It uses Chrome. BROWSER=firefox or BROWSER=safari uses another one, as .github/workflows/browsers.yml does.
 // When a test fails, a picture of the page is saved in test/browser/failed/.
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,9 +40,9 @@ async function startRove({ off = [], live = true } = {}) {
 }
 
 /** A test with its own Rove and its own page. Any error in the page fails it. */
-const journey = (name, { screen = DESKTOP, off, live }, work) => test(name, { timeout: IN_CHROME ? 90_000 : 300_000 }, async (t) => {
+const journey = (name, { screen = DESKTOP, off, live }, work) => test(name, { timeout: 90_000 }, async (t) => {
   const rove = await startRove({ off, live });
-  const page = await browser.open(rove.address, { ...screen, reach: [rove.address, rove.backend] }).catch((problem) => { rove.stop(); throw problem; });
+  const page = await browser.open(rove.address, screen).catch((problem) => { rove.stop(); throw problem; });
   try {
     if (page.about) t.diagnostic(page.about);
     await headline(page, 'Roam freely.'); // the script is ready
@@ -125,7 +125,7 @@ async function refreshing(page) {
   await headline(page, 'Roam freely.');
 }
 
-// Each has its own Rove and its own private page, so three can run at once. Safari and the simulated phones have one page at a time.
+// Each has its own Rove and its own private page, so three can run at once. Safari has one page at a time.
 describe(`trips in ${NAME}`, { concurrency: IN_CHROME ? 3 : 1 }, () => {
   journey('a whole trip on a computer', {}, wholeTrip);
   journey('a whole trip on a phone', { screen: PHONE }, wholeTrip);
