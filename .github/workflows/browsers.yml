@@ -1,0 +1,39 @@
+# The same whole trips as in test.yml, in Firefox and in Safari on a Mac. Phones still need trying by hand.
+name: Other browsers
+on:
+  pull_request:
+    paths: [index.html, css/**, js/**, vendor/**, test/browser/**, .github/workflows/browsers.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: browsers-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  trips:
+    name: ${{ matrix.browser }}
+    runs-on: ${{ matrix.runs-on }}
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: firefox, runs-on: ubuntu-latest }
+          - { browser: safari, runs-on: macos-latest }
+    env:
+      BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Let the test control Safari
+        if: matrix.browser == 'safari'
+        run: sudo safaridriver --enable
+      - run: npm run test-browser
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: failed-trips-${{ matrix.browser }}
+          path: test/browser/failed/
+          if-no-files-found: ignore

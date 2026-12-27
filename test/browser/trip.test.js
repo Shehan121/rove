@@ -1,4 +1,5 @@
-// Clicks through whole trips in Chrome, with the real page, backend and demo sites. Usage: npm run test-browser
+// Clicks through whole trips in a real browser, with the real page, backend and demo sites. Usage: npm run test-browser
+// It uses Chrome. BROWSER=firefox or BROWSER=safari uses another one, as .github/workflows/browsers.yml does.
 // When a test fails, a picture of the page is saved in test/browser/failed/.
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,17 +10,24 @@ import { SITES, serveSite } from '../../tools/demo-sites.mjs';
 import { serveFolder } from '../../tools/files.mjs';
 import { startBackend } from '../start-backend.js';
 import { startChrome } from './chrome.js';
+import { startWebDriver } from './webdriver.js';
 
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
 const DESKTOP = { width: 1280, height: 800 }, PHONE = { width: 390, height: 844, still: true };
-let chrome;
-before(async () => { chrome = await startChrome(); });
-after(() => chrome?.stop());
+const NAME = process.env.BROWSER || 'chrome', IN_CHROME = NAME === 'chrome';
+// Puts the page's own errors where the test can read them.
+const KEEP_ERRORS = `<head><script>window.problems = []; addEventListener('error', (e) => problems.push(e.message)); addEventListener('unhandledrejection', (e) => problems.push(String(e.reason?.stack || e.reason)));</script>`;
+let browser;
+before(async () => { browser = await (IN_CHROME ? startChrome() : startWebDriver(NAME)); });
+after(() => browser?.stop());
 
 /** Everything a trip needs, on free ports, so it can run next to `npm start`. A site in `off` is switched off. */
 async function startRove({ off = [], live = true } = {}) {
   let backend;
-  const page = await serveFolder(REPO, 0, { change: (html) => (live ? html.replace('data-backend=""', `data-backend="${backend.address}"`) : html) });
+  const page = await serveFolder(REPO, 0, { change: (html) => {
+    const page = live ? html.replace('data-backend=""', `data-backend="${backend.address}"`) : html;
+    return IN_CHROME ? page : page.replace('<head>', KEEP_ERRORS);
+  } });
   const sites = await Promise.all(SITES.filter(({ name }) => name !== 'starter').map(async ({ name }) => ({ name, ...await serveSite(name, 0) })));
   for (const site of sites) if (off.includes(site.name)) site.stop();
   const readOffers = createReader(readAddresses(sites.map(({ name, address }) => `${name}=${address}`).join()));
@@ -28,18 +36,20 @@ async function startRove({ off = [], live = true } = {}) {
   backend = await startBackend({ origins: [page.address], readOffers, now: () => Date.now() + later });
   const { createTrip } = backend.store;
   backend.store.createTrip = (request) => { const trip = createTrip(request); trips.push(trip.tripId); return trip; };
-  return { address: page.address, backend: backend.address, dayPasses: () => { later += 25 * 3600_000; }, trip: () => backend.store.getTrip(trips.at(-1)), trips, stop: () => [page, backend, ...sites].forEach((it) => it.stop()) };
+  return { address: page.address, backend: backend.address, dayPasses: () => { later += 25 * 3600_000; }, trip: () => backend.store.getTrip(trips.at(-1)), trips, cutOff: () => backend.stop(), restore: () => backend.again(), stop: () => [page, backend, ...sites].forEach((it) => it.stop()) };
 }
 
 /** A test with its own Rove and its own page. Any error in the page fails it. */
-const journey = (name, { screen = DESKTOP, off, live }, work) => test(name, { timeout: 90_000 }, async () => {
+const journey = (name, { screen = DESKTOP, off, live }, work) => test(name, { timeout: 90_000 }, async (t) => {
   const rove = await startRove({ off, live });
-  const page = await chrome.open(rove.address, screen);
+  const page = await browser.open(rove.address, screen).catch((problem) => { rove.stop(); throw problem; });
   try {
+    if (page.about) t.diagnostic(page.about);
     await headline(page, 'Roam freely.'); // the script is ready
     await page.until('the airports', () => document.getElementById('tools-text').textContent); // the last thing that moves the page
-    if (screen === PHONE) await page.click('Try the booking demo');
+    if (await page.run(() => innerWidth <= 860)) await page.click('Try the booking demo'); // the phone layout starts with the chat
     await work(page, rove);
+    await page.collect();
     assert.deepEqual(page.errors, []);
   } catch (problem) {
     const folder = new URL('failed/', import.meta.url);
@@ -115,8 +125,8 @@ async function refreshing(page) {
   await headline(page, 'Roam freely.');
 }
 
-// Each has its own Rove and its own private page, so three can run at once.
-describe('trips in Chrome', { concurrency: 3 }, () => {
+// Each has its own Rove and its own private page, so three can run at once. Safari has one page at a time.
+describe(`trips in ${NAME}`, { concurrency: IN_CHROME ? 3 : 1 }, () => {
   journey('a whole trip on a computer', {}, wholeTrip);
   journey('a whole trip on a phone', { screen: PHONE }, wholeTrip);
   journey('a refresh at any step shows the same trip', {}, async (page, rove) => {
@@ -134,12 +144,12 @@ describe('trips in Chrome', { concurrency: 3 }, () => {
     await page.reload();
     await headline(page, 'Here is your new plan.');
     assert.deepEqual([rove.trips.length, rove.trip().delay], [1, 360]);
-    await page.cutOff([rove.backend]);
+    rove.cutOff();
     for (let i = 0; i < 2; i++) {
       await page.reload();
       await page.until('a way to try again', () => document.getElementById('actions').textContent.includes('Try again'));
     }
-    await page.cutOff([]);
+    await rove.restore();
     await page.click('Try again');
     await headline(page, 'Here is your new plan.');
     rove.dayPasses();
