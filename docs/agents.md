@@ -6,7 +6,7 @@ For issues #46, #29, #47 and #48. This is built. The backend and the demo sites 
 
 | Agent | Job | Tools |
 |---|---|---|
-| Rove | The front agent. Talks to the visitor, or to another site's agent, and gives the answer | all nine below |
+| Rove | The front agent. Talks to the visitor, or to another site's agent, and gives the answer | the nine below: seven on Rove's page, four for other sites |
 
 Penny (price), Star (quality) and Guard (trust) stay as the voices of the rules, not separate AI agents. The rules already give each one's reasons, so separate agents would add cost and waiting without changing the answer. The challenge needs only one agent.
 
@@ -15,18 +15,18 @@ Penny (price), Star (quality) and Guard (trust) stay as the voices of the rules,
 | Tool | Does | Changes anything? | Shared with other sites |
 |---|---|---|---|
 | `plan_trip` | Takes two cities, the nights, cost estimates and a budget. Finds both among the real airports, works out the distance and a rough time in the air, and adds up the costs | No | Yes, any site |
-| `compare_places` | Takes up to four places (name, price, fees, rating, number of guests), a budget and what matters most. `js/huddle.js` picks one and gives each reason | No | Yes, any site |
+| `compare_places` | Takes up to four places (name, price, fees, rating, number of guests, and anything known about the site), a budget and what matters most. `js/huddle.js` picks one and gives each reason | No | Yes, any site |
 | `check_site` | Takes a site's quoted price, checkout price, the details it asks for, its refund terms and its text. `js/trust.js` gives the verdict | No | Yes, any site |
 | `get_sample_places` | The four made-up hotels on the page | No | Yes, any site |
-| `show_trip` | Does the same as `plan_trip` and draws the route on the globe | Only the picture | No |
-| `show_debate` | Plays the debate on Rove's page | Only the picture | No |
+| `show_trip` | Stands in for `plan_trip` on Rove's page: the same answer, and it draws the route on the globe | Only the picture | No |
+| `show_debate` | Stands in for `compare_places` on Rove's page: the same answer, and it plays the debate | Only the picture | No |
 | `start_trip` | Starts the booking demo: finds the sites, runs the checks and swaps any site that fails | The page. Books nothing | No |
 | `delay_flight` | Makes the booked flight 1, 3 or 6 hours late and works out a new plan | The page. Changes no booking | No |
 | `get_trip` | Reads the demo's step, sites, total, plan and buttons | No | No, it shows a visitor's trip |
 
 **No tool books or approves.** The agent leads up to "Book the trip" or "Approve all", and the visitor presses it.
 
-A place sent without site details can't be called trusted. The answer must say "not checked".
+A place sent without site details can't be called trusted. The result then has `must_say`, a sentence the agent has to include, because a real AI model once left it out. Part of the details, such as only its page text, can stop a place but never clears it.
 
 ## What Rove must say it can't do
 
@@ -58,13 +58,21 @@ A place sent without site details can't be called trusted. The answer must say "
 3. Rove's agent runs in that visitor's browser, on that visitor's key. Rove gets only the request.
 4. Rove's shared tools run in a hidden frame from Rove's site and return the pick and the reasons.
 
+## Staying within a free AI account
+
+Groq's free account allows 8,000 tokens a minute, and one message asks the AI two or three times. Everything the AI can do is sent each time, so:
+
+- The page leaves out `plan_trip` and `compare_places`, because `show_trip` and `show_debate` do the same. A test keeps the instructions and tools under 11,000 characters.
+- `js/steady.js` waits when the AI service says it is at its limit, for at most 45 seconds, and the chat shows how long. A longer limit is shown as an error.
+- It also asks once more when the AI sends an empty answer. It repeats only the question to the AI, never a tool.
+
 ## Files
 
 - `rove_huddle.hocon`: the agent's instructions. Edit this, then run the command at its top to rebuild the files made from it
 - `agent-manifest.json` and `links.json`: edited by hand
 - `rove_huddle.network.json`, `agent-mcp.json`, `.well-known/`, `bridge/action-bridge.html` and `bridge/agent-manifest.json`: built
 - `js/agenttools.js`: the shared tools. `js/triptools.js` has the three for the booking demo. `js/site-actions.js` adds them, `show_trip` and `show_debate`, and `bridge/bridge-actions.js` shares the reads
-- `js/assistant.js`: starts the chat
+- `js/assistant.js`: starts the chat. `js/steady.js` keeps it going through short limits and empty answers
 - `runtime/`: copied unchanged from the challenge repo, Apache 2.0
 
 ## Decisions

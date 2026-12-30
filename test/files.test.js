@@ -48,7 +48,7 @@ test('a demo site gets the shared runtime', async (t) => {
 });
 test('npm start says which port is in use, and starts nothing', async (t) => {
   const other = createServer().listen(4349, '127.0.0.1');
-  await Promise.race([once(other, 'listening'), once(other, 'error')]); // already taken is fine too
+  await new Promise((done) => { other.once('listening', done).once('error', done); }); // already taken is fine too
   t.after(() => other.close());
   assert.equal(await isTaken(4349), true);
   const run = spawn(process.execPath, ['tools/start.mjs'], { cwd: new URL('../', import.meta.url) });
