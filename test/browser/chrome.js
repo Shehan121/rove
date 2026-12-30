@@ -65,13 +65,14 @@ export async function startChrome() {
       if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
       return result.value;
     };
-    const { until, click, reload } = controls(run, async ({ x, y }) => {
+    const { until, click, reload, reloadAt } = controls(run, async ({ x, y }) => {
       for (const type of ['mousePressed', 'mouseReleased']) await ask('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
     });
     await ask('Page.navigate', { url });
     return {
       run, until, click, errors,
       reload: () => reload(() => ask('Page.reload')),
+      reloadAt,
       collect: () => {}, // Chrome reports errors by itself
       picture: async () => Buffer.from((await ask('Page.captureScreenshot', { format: 'png' })).data, 'base64'),
       close: async () => { listeners.delete(sessionId); await send('Target.disposeBrowserContext', { browserContextId }); },

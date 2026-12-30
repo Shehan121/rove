@@ -46,7 +46,7 @@ export async function startWebDriver(name) {
       if (problem) throw new Error(problem);
       return answer;
     };
-    const { until, click, reload } = controls(run, async ({ x, y }) => {
+    const { until, click, reload, reloadAt } = controls(run, async ({ x, y }) => {
       const button = await ask('POST', '/execute/sync', { script: 'return document.elementFromPoint(arguments[0], arguments[1]).closest("button");', args: [x, y] });
       await ask('POST', `/element/${button[ELEMENT]}/click`, {});
     });
@@ -61,6 +61,7 @@ export async function startWebDriver(name) {
       run, until, click, errors, collect,
       about: `${capabilities.browserName} ${capabilities.browserVersion}, ${await run(() => `${innerWidth} by ${innerHeight}`)}`,
       reload: async () => { await collect(); await reload(() => ask('POST', '/refresh', {})); },
+      reloadAt: async (words, act) => { await collect(); await reloadAt(words, act); },
       picture: async () => Buffer.from(await ask('GET', '/screenshot'), 'base64'),
       close: () => ask('DELETE', ''),
     };

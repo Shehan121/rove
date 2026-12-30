@@ -33,5 +33,20 @@ export function controls(run, press) {
     await refresh();
     await until('the new page', () => !window.old && document.readyState === 'complete');
   };
-  return { until, click, reload };
+  /** Does something, and refreshes the moment the headline says these words. The page watches for them itself, because a slow browser can miss words that show only briefly. */
+  const reloadAt = async (words, act) => {
+    await run((text) => {
+      const headline = document.getElementById('headline');
+      window.old = true;
+      const watch = new MutationObserver(() => {
+        if (!headline.textContent.includes(text)) return;
+        watch.disconnect();
+        location.reload();
+      });
+      watch.observe(headline, { childList: true, characterData: true, subtree: true });
+    }, words);
+    await act();
+    await until(`“${words}” and a refresh`, () => !window.old && document.readyState === 'complete');
+  };
+  return { until, click, reload, reloadAt };
 }
