@@ -1,6 +1,7 @@
 // The dot in the corner and the chat it opens. The chat runs on the challenge's browser runtime in runtime/.
 // The page works without it, so any failure here only changes the status line.
 import { COLOURS, dotSize } from './creature.js';
+import { keepSteady } from './steady.js';
 
 const $ = (id) => document.getElementById(id);
 const base = new URL('../', import.meta.url).href;
@@ -115,7 +116,9 @@ async function start() {
     const { boot } = await import(new URL('runtime/index.js', base).href);
     const { engine } = await boot('#agent-app', { originUrl: base, sandboxWorkerUrl: new URL('runtime/sandbox-worker.js', base).href });
     const key = engine.byokKey && engine.byokKey !== 'demo' ? engine.byokKey : '';
-    status.textContent = key ? 'Connected and ready' : 'Connect your own AI key to chat';
+    const usual = key ? 'Connected and ready' : 'Connect your own AI key to chat';
+    status.textContent = usual;
+    keepSteady(engine.top.llm, { waiting: (seconds) => { status.textContent = seconds ? `Your AI service is at its limit. Rove carries on in ${seconds} seconds.` : usual; } });
     app.classList.toggle('ready', Boolean(key));
     if (key) { const first = document.querySelector('#ns-msgs .ns-msg.bot'); if (first) first.textContent = GREETING; }
     started = true;

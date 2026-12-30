@@ -17,7 +17,9 @@ test('an agent can send its own places and gets the pick with reasons', () => {
   assert.deepEqual(unchecked, ['Cheap Inn']);
 });
 test('a place without site details is never called trusted', () => {
-  const { pick, discussion } = comparePlaces({ places: [good] });
+  const { pick, discussion, must_say: mustSay } = comparePlaces({ places: [good] });
+  assert.equal(mustSay, 'Nobody has checked Good House’s own site yet.');
+  assert.equal(comparePlaces({ places: [{ ...good, site }] }).must_say, undefined);
   assert.equal(pick.site_checked, false);
   assert.match(discussion.join(' '), /haven’t checked it.*Check its site before you pay/);
   assert.doesNotMatch(discussion.join(' '), /value we trust/);

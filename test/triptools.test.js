@@ -21,7 +21,11 @@ test('it is told that only the visitor can book or approve', () => {
   assert.match(page().waiting_for_visitor, /Nothing is booked yet\. Only the visitor.*Book the trip for €534/);
   const plan = planRepairs(trip, 180), seen = page({ stage: 'new_plan', booked: true, plan, buttons: ['Approve all for €12', 'Not now'] });
   assert.match(seen.waiting_for_visitor, /Nothing is changed yet.*Approve all for €12/);
-  assert.deepEqual([seen.new_plan.approved, seen.new_plan.extra_eur, seen.new_plan.changes[0].from, seen.new_plan.changes[0].to], [false, 12, '18:40', '21:40']);
+  assert.deepEqual([seen.new_plan.approved, seen.new_plan.extra_eur], [false, 12]);
+  assert.equal(seen.new_plan.changes[0], 'Transfer at Tejo Cars moves from 18:40 to 21:40, for €12 extra. New pickup, night rate.');
+  // The page writes the next day as “+1 day”.
+  const onPage = describeTrip({ stage: 'new_plan', booked: true, journey, checked, plan, headline: '', detail: '' }, (time) => formatTime(time) + (time >= 1440 ? ' +1 day' : ''));
+  assert.match(onPage.new_plan.changes.at(-1), /^Dinner at Mesa Nove moves from 20:30 to 20:30 the next day, at no extra cost\./);
   assert.equal(page({ stage: 'repaired', booked: true, plan }).new_plan.approved, true);
   assert.equal(page({ stage: 'trouble' }).waiting_for_visitor, undefined);
 });

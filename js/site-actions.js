@@ -1,4 +1,6 @@
 // The actions Rove's own agent can use on this page. agent-manifest.json names this file.
+// Every tool is sent to the AI with every message, and free AI accounts allow few words a minute. So the page leaves out
+// plan_trip and compare_places: show_trip and show_debate do the same and more. Other sites' agents get those two instead.
 import { COMPARE_INPUT, READS, TRIP_INPUT, layOutTrip, readOptions, readPlaces, report } from './agenttools.js';
 import { debate } from './huddle.js';
 import { TRIP_TOOLS } from './triptools.js';
@@ -24,17 +26,17 @@ export async function showTrip(args, page = document, world) {
 export function registerActions(actions) {
   actions.register({
     name: 'show_trip',
-    description: 'Check a trip idea exactly like website_plan_trip, and also draw its route on the globe on Rove’s page. Returns the same facts. Books nothing.',
+    description: `${READS.find((r) => r.name === 'plan_trip').description} Also draws the route on the page’s globe.`,
     effect: 'write', // it only changes the picture
     inputSchema: TRIP_INPUT,
     execute: (args) => showTrip(args),
   });
   actions.register({
     name: 'show_debate',
-    description: 'Compare one to four places exactly like website_compare_places, and also play the debate on Rove’s page, replacing the hotels shown there. Returns the same result. Books nothing.',
+    description: `${READS.find((r) => r.name === 'compare_places').description} Also plays the debate on the page.`,
     effect: 'write', // it only changes the picture, and the page has a button to undo it
     inputSchema: COMPARE_INPUT,
     execute: (args) => showDebate(args),
   });
-  for (const tool of [...TRIP_TOOLS, ...READS]) actions.register(tool);
+  for (const tool of [...TRIP_TOOLS, ...READS.filter((r) => !['plan_trip', 'compare_places'].includes(r.name))]) actions.register(tool);
 }
