@@ -139,9 +139,7 @@ describe(`trips in ${NAME}`, { concurrency: IN_CHROME ? 3 : 1 }, () => {
     await page.reload();
     await page.click('Book the trip for €534');
     await headline(page, 'Booked, and on time.');
-    await page.click('Delay the flight by 6 hours');
-    await headline(page, 'Your flight is 6 hours late.');
-    await page.reload();
+    await page.reloadAt('Your flight is 6 hours late.', () => page.click('Delay the flight by 6 hours'));
     await headline(page, 'Here is your new plan.');
     assert.deepEqual([rove.trips.length, rove.trip().delay], [1, 360]);
     rove.cutOff();
