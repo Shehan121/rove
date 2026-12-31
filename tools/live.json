@@ -1,11 +1,11 @@
 {
   "rove": "https://shehan121.github.io/rove",
-  "backend": null,
+  "backend": "https://rove-trips-backend.onrender.com",
   "sites": {
-    "northline": null,
-    "tejo-cars": null,
-    "azul-palace": null,
-    "casa-alba": null,
-    "mesa-nove": null
+    "northline": "https://rove-northline.onrender.com",
+    "tejo-cars": "https://rove-tejo-cars.onrender.com",
+    "azul-palace": "https://rove-azul-palace.onrender.com",
+    "casa-alba": "https://rove-casa-alba.onrender.com",
+    "mesa-nove": "https://rove-mesa-nove.onrender.com"
   }
 }

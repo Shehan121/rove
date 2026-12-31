@@ -19,11 +19,11 @@ It is an entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb
 
 | Part | Now |
 |---|---|
-| The page | Covers the whole journey. It can run on the backend, but uses sample data until the backend is online |
+| The page | Covers the whole journey, on the backend. If the backend doesn't answer when a trip starts, it uses sample data and says so |
 | The agent | Works with the visitor's own AI key. It plans, compares and checks, and it can run the booking demo. Only the visitor can book or approve |
 | The four trust checks, the repair rules | Real rules, run on made-up sites. The backend reads each site's own page |
-| The backend | Runs the whole journey, and checks the demo sites' real pages. It isn't online yet |
-| The demo sites | Five made-up travel sites, each with its own agent to chat with. They aren't online yet |
+| The backend | Runs the whole journey, and checks the demo sites' real pages. It is [online](https://rove-trips-backend.onrender.com/health) |
+| The demo sites | Five made-up travel sites, each with its own agent to chat with: [Northline](https://rove-northline.onrender.com), [Tejo Cars](https://rove-tejo-cars.onrender.com), [Azul Palace](https://rove-azul-palace.onrender.com), [Casa Alba](https://rove-casa-alba.onrender.com) and [Mesa Nove](https://rove-mesa-nove.onrender.com) |
 | The travel companies, prices and bookings | Made up. Nothing is ever charged |
 
 ## Run it
@@ -39,7 +39,7 @@ You need Git and Node.js 22.9 or newer, on Windows, Mac or Linux. There is nothi
 This starts the page, the five demo sites and the backend together. Ctrl+C stops them all.
 
 - **http://localhost:4330/?backend** runs a whole trip on the backend, which reads the real demo sites.
-- **http://localhost:4330** runs it on sample data, like the live site.
+- **http://localhost:4330** runs it on sample data. It never uses the public backend.
 
 If a port is already in use, it says which one. Rove is probably still running in another window.
 
