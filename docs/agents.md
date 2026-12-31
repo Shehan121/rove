@@ -1,6 +1,6 @@
 # Rove's agents: design
 
-For issues #46, #29, #47 and #48. This is built. The backend and the demo sites are built too, but not online yet.
+For issues #46, #29, #47 and #48. This is built. The backend and the demo sites are online too.
 
 ## The team
 

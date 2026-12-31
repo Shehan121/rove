@@ -25,7 +25,7 @@ after(() => browser?.stop());
 async function startRove({ off = [], live = true } = {}) {
   let backend;
   const page = await serveFolder(REPO, 0, { change: (html) => {
-    const page = live ? html.replace('data-backend=""', `data-backend="${backend.address}"`) : html;
+    const page = html.replace(/data-backend="[^"]*"/, `data-backend="${live ? backend.address : ''}"`);
     return IN_CHROME ? page : page.replace('<head>', KEEP_ERRORS);
   } });
   const sites = await Promise.all(SITES.filter(({ name }) => name !== 'starter').map(async ({ name }) => ({ name, ...await serveSite(name, 0) })));

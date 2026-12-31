@@ -97,6 +97,9 @@ test('requests carry no cookies and no more than the four answers', async () => 
 test('only this computer can ask for the local backend', () => {
   assert.equal(backendFor({ hostname: 'localhost', search: '?backend' }, ''), 'http://localhost:4331');
   assert.equal(backendFor({ hostname: 'localhost', search: '' }, ''), '');
+  assert.equal(backendFor({ hostname: 'localhost', search: '' }, 'https://b.test'), '', 'a page on this computer leaves the public backend alone');
+  assert.equal(backendFor({ hostname: 'localhost', search: '?backend' }, 'https://b.test'), 'http://localhost:4331');
+  assert.equal(backendFor({ hostname: '127.0.0.1', search: '' }, 'http://127.0.0.1:5000'), 'http://127.0.0.1:5000');
   assert.equal(backendFor({ hostname: 'shehan121.github.io', search: '?backend=http://evil.test' }, ''), '');
   assert.equal(backendFor({ hostname: 'shehan121.github.io', search: '' }, 'https://b.test'), 'https://b.test');
 });

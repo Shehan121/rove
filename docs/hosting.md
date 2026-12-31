@@ -2,9 +2,9 @@
 
 Rove's page is on GitHub Pages. The backend and the five demo sites go on [Render](https://render.com), described in `render.yaml`.
 
-> Status: prepared and rehearsed on our own computer, not deployed. Someone has to connect it to a Render account first. On 27 December 2026 all six names were free.
+> Status: online since 31 December 2026, at the six addresses below. The backend is still on the free plan, so it sleeps.
 
-| Part | Address, if the name is free | Cost |
+| Part | Address | Cost |
 |---|---|---|
 | Rove | https://shehan121.github.io/rove/ | Free |
 | Backend | https://rove-trips-backend.onrender.com | Free, but sleeps. About $7 a month to stay awake |
@@ -27,8 +27,10 @@ Each demo site has an address of its own because browsers and the challenge coun
 The backend limits how often each visitor may ask. For that it has to know how many proxies Render puts in front of it, and Render doesn't document this. Find out once:
 
 ```bash
-for i in $(seq 130); do curl -s -o /dev/null -w "%{http_code}\n" -H "X-Forwarded-For: 10.0.0.$i" https://rove-trips-backend.onrender.com/offers; done | sort | uniq -c
+seq 250 | xargs -P 5 -I N curl -s -o /dev/null -w "%{http_code}\n" -H "X-Forwarded-For: 10.0.0.N" https://rove-trips-backend.onrender.com/offers | sort | uniq -c
 ```
+
+It sends 250 because the count starts again every minute: with fewer, a run that crosses into a new minute can look open when it isn't.
 
 - **Some `429`:** invented addresses don't help, which is right. Now open `/offers` straight away on a phone with Wi-Fi off. If the phone gets an error too, everyone shares one limit: raise `PROXIES` by one and try again.
 - **Only `200`:** invented addresses work, so `PROXIES` is too high. Lower it by one.

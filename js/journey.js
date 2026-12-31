@@ -5,8 +5,14 @@ import { chooseSites, offers } from './trust.js';
 
 const LOCAL = ['localhost', '127.0.0.1'];
 
-/** The backend's address: the one in the page, or this computer's when a developer adds ?backend to a local address. */
-export const backendFor = ({ hostname, search }, address) => address || (LOCAL.includes(hostname) && new URLSearchParams(search).has('backend') ? 'http://localhost:4331' : '');
+/**
+ * The backend's address: the one in the page. A page on this computer never uses the public backend, which would refuse it:
+ * it uses this computer's when a developer adds ?backend, or else the sample data.
+ */
+export function backendFor({ hostname, search }, address) {
+  if (!LOCAL.includes(hostname) || (address && LOCAL.includes(new URL(address).hostname))) return address;
+  return new URLSearchParams(search).has('backend') ? 'http://localhost:4331' : '';
+}
 
 /** Asks a sleeping backend to start while the visitor fills in the form. The answer doesn't matter, so nobody waits for it. */
 export function wake(backend, get = fetch) {
